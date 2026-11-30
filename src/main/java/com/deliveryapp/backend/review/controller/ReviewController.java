@@ -5,6 +5,7 @@ import com.deliveryapp.backend.common.pagination.PaginationResult;
 import com.deliveryapp.backend.review.dto.CreateReviewRequestDTO;
 import com.deliveryapp.backend.review.dto.ReviewResponseDTO;
 import com.deliveryapp.backend.review.dto.StoreReviewSummaryDTO;
+import com.deliveryapp.backend.review.filter.ReviewFilter;
 import com.deliveryapp.backend.review.service.IReviewService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -27,9 +28,10 @@ public class ReviewController {
     @GetMapping("/store/{storeId}")
     public ResponseEntity<PaginationResult<ReviewResponseDTO>> getByStore(
             @PathVariable Long storeId,
-            @ModelAttribute PaginationQuery paginationQuery
+            @ModelAttribute PaginationQuery paginationQuery,
+            @ModelAttribute ReviewFilter filter
     ) {
-        return ResponseEntity.ok(reviewService.findByStoreId(storeId, paginationQuery));
+        return ResponseEntity.ok(reviewService.findByStoreId(storeId, paginationQuery, filter));
     }
 
     @GetMapping("/store/{storeId}/summary")

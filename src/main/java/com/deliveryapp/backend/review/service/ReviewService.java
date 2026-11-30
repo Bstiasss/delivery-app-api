@@ -13,9 +13,11 @@ import com.deliveryapp.backend.review.dto.CreateReviewRequestDTO;
 import com.deliveryapp.backend.review.dto.ReviewResponseDTO;
 import com.deliveryapp.backend.review.dto.StoreReviewSummaryDTO;
 import com.deliveryapp.backend.review.exception.ReviewAlreadyExistsException;
+import com.deliveryapp.backend.review.filter.ReviewFilter;
 import com.deliveryapp.backend.review.mapper.ReviewMapper;
 import com.deliveryapp.backend.review.model.Review;
 import com.deliveryapp.backend.review.repository.ReviewRepository;
+import com.deliveryapp.backend.review.specification.ReviewSpecification;
 import com.deliveryapp.backend.user.enums.ERole;
 import com.deliveryapp.backend.user.exception.UserNotAuthorizedException;
 import com.deliveryapp.backend.user.model.User;
@@ -23,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -125,6 +128,33 @@ public class ReviewService implements IReviewService {
                 paginationQuery.getPage(),
                 paginationQuery.getSize(),
                 Sort.by(Sort.Direction.fromString(direction), sortBy)
+        );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PaginationResult<ReviewResponseDTO> findByStoreId(
+            Long storeId,
+            PaginationQuery paginationQuery,
+            ReviewFilter filter
+    ) {
+        PageRequest pageRequest = buildPageRequest(paginationQuery);
+
+        Specification<Review> spec = Specification.allOf(
+                ReviewSpecification.byStoreId(storeId),
+                ReviewSpecification.byRating(filter != null ? filter.getRating() : null),
+                ReviewSpecification.byDateFrom(filter != null ? filter.getDateFrom() : null),
+                ReviewSpecification.byDateTo(filter != null ? filter.getDateTo() : null)
+        );
+
+        Page<Review> page = reviewRepository.findAll(spec, pageRequest);
+
+        return new PaginationResult<>(
+                page.getContent().stream().map(ReviewMapper::toResponse).toList(),
+                page.getNumber(),
+                page.getSize(),
+                page.getTotalPages(),
+                page.getTotalElements()
         );
     }
 }

@@ -3,35 +3,31 @@ package com.deliveryapp.backend.common.data;
 import com.deliveryapp.backend.order.enums.EOrderStatus;
 import com.deliveryapp.backend.order.enums.EPaymentType;
 import com.deliveryapp.backend.order.model.Order;
+import com.deliveryapp.backend.order.model.OrderHistoryItem;
+import com.deliveryapp.backend.order.model.OrderItem;
 import com.deliveryapp.backend.order.repository.OrderRepository;
 import com.deliveryapp.backend.product.enums.EProductStatus;
 import com.deliveryapp.backend.product.model.Product;
 import com.deliveryapp.backend.product.repository.ProductRepository;
+import com.deliveryapp.backend.review.model.Review;
+import com.deliveryapp.backend.review.repository.ReviewRepository;
 import com.deliveryapp.backend.store.model.Store;
 import com.deliveryapp.backend.store.repository.StoreRepository;
 import com.deliveryapp.backend.user.enums.ERole;
 import com.deliveryapp.backend.user.model.User;
 import com.deliveryapp.backend.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
-import net.datafaker.Faker;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
-import com.deliveryapp.backend.order.model.OrderItem;
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.util.List;
-import java.util.Locale;
-import java.util.stream.IntStream;
-import com.deliveryapp.backend.order.model.OrderHistoryItem;
-import com.deliveryapp.backend.review.model.Review;
-import com.deliveryapp.backend.review.repository.ReviewRepository;
 
-import static io.micrometer.common.util.StringUtils.truncate;
+import java.math.BigDecimal;
+import java.util.List;
 
 @Component
 @RequiredArgsConstructor
 public class DataSeeder implements CommandLineRunner {
+
     private final StoreRepository storeRepository;
     private final UserRepository userRepository;
     private final ProductRepository productRepository;
@@ -42,15 +38,17 @@ public class DataSeeder implements CommandLineRunner {
     @Override
     public void run(String... args) throws Exception {
 
-        Faker faker = new Faker(new Locale("es"));
-
-        userRepository.deleteAll();
-        storeRepository.deleteAll();
-        productRepository.deleteAll();
+        // Borrado en orden: primero tablas hijas, después tablas padres
+        reviewRepository.deleteAll();
         orderRepository.deleteAll();
+        productRepository.deleteAll();
+        storeRepository.deleteAll();
+        userRepository.deleteAll();
 
         if (userRepository.count() == 0) {
-            userRepository.save(
+
+            ////////////// Usuarios
+            User lucas = userRepository.save(
                     User.builder()
                             .name("Lucas")
                             .lastName("Darth Vader")
@@ -60,7 +58,7 @@ public class DataSeeder implements CommandLineRunner {
                             .build()
             );
 
-            userRepository.save(
+            User galo = userRepository.save(
                     User.builder()
                             .name("Galo")
                             .lastName("Skywalker")
@@ -70,7 +68,7 @@ public class DataSeeder implements CommandLineRunner {
                             .build()
             );
 
-            userRepository.save(
+            User sofia = userRepository.save(
                     User.builder()
                             .name("Sofia")
                             .lastName("Leia")
@@ -80,7 +78,7 @@ public class DataSeeder implements CommandLineRunner {
                             .build()
             );
 
-            userRepository.save(
+            User tomas = userRepository.save(
                     User.builder()
                             .name("Tomas")
                             .lastName("Yoda")
@@ -100,42 +98,29 @@ public class DataSeeder implements CommandLineRunner {
                             .build()
             );
 
-
-
-            storeRepository.save(
+            ////////////// Comercios
+            Store galoHut = storeRepository.save(
                     Store.builder()
                             .name("Galo Hut")
                             .address("Moreno 2902 - MDP")
-                            .owner(userRepository.findByEmail("galo@mail.com").get())
+                            .owner(galo)
                             .latitude(BigDecimal.valueOf(-37.994044345914496))
                             .longitude(BigDecimal.valueOf(-57.55520222953616))
                             .build()
             );
 
-            storeRepository.save(
+            Store sushiZen = storeRepository.save(
                     Store.builder()
                             .name("Sushi Zen")
                             .address("Las Heras 2625 - MDP")
-                            .owner(userRepository.findByEmail("sofia@mail.com").get())
+                            .owner(sofia)
                             .latitude(BigDecimal.valueOf(-37.994044345914496))
                             .longitude(BigDecimal.valueOf(-57.55520222953616))
                             .build()
             );
 
-/*    productRepository.save(
-                    Product.builder()
-                            .name("Pizza Napolitana")
-                            .price(BigDecimal.valueOf(12500))
-                            .description("Masa suave y esponjosa, bordes inflados, salsa de tomate fresca y mozzarella derretida con albahaca" )
-                            .imageURL("/assets/productImgs/1/1.jpg")
-                            .status(EProductStatus.AVAILABLE)
-                            .store(storeRepository.findById(1L).get())
-                            .build()
-
-            );
-*/
-////////////// Productos de la Pizzeria de Galo
-            productRepository.save(
+            ////////////// Productos de la Pizzería de Galo
+            Product pizzaMuzzarella = productRepository.save(
                     Product.builder()
                             .name("Pizza Muzzarella")
                             .price(BigDecimal.valueOf(11000))
@@ -143,11 +128,11 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/1/1.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(8)
-                            .store(storeRepository.findById(1L).get())
+                            .store(galoHut)
                             .build()
             );
 
-            productRepository.save(
+            Product pizzaNapolitana = productRepository.save(
                     Product.builder()
                             .name("Pizza Napolitana")
                             .price(BigDecimal.valueOf(12500))
@@ -155,7 +140,7 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/1/2.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(5)
-                            .store(storeRepository.findById(1L).get())
+                            .store(galoHut)
                             .build()
             );
 
@@ -167,11 +152,11 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/1/3.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(10)
-                            .store(storeRepository.findById(1L).get())
+                            .store(galoHut)
                             .build()
             );
 
-            productRepository.save(
+            Product pizzaCalabresa = productRepository.save(
                     Product.builder()
                             .name("Pizza Calabresa")
                             .price(BigDecimal.valueOf(13500))
@@ -179,11 +164,11 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/1/4.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(3)
-                            .store(storeRepository.findById(1L).get())
+                            .store(galoHut)
                             .build()
             );
 
-            productRepository.save(
+            Product pizzaJamonMorrones = productRepository.save(
                     Product.builder()
                             .name("Pizza Jamón y Morrones")
                             .price(BigDecimal.valueOf(13200))
@@ -191,7 +176,7 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/1/5.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(7)
-                            .store(storeRepository.findById(1L).get())
+                            .store(galoHut)
                             .build()
             );
 
@@ -203,11 +188,11 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/1/6.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(0)
-                            .store(storeRepository.findById(1L).get())
+                            .store(galoHut)
                             .build()
             );
 
-            productRepository.save(
+            Product pizzaRuculaCrudo = productRepository.save(
                     Product.builder()
                             .name("Pizza Rúcula y Crudo")
                             .price(BigDecimal.valueOf(15200))
@@ -215,11 +200,11 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/1/7.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(4)
-                            .store(storeRepository.findById(1L).get())
+                            .store(galoHut)
                             .build()
             );
 
-            productRepository.save(
+            Product pizzaFugazzetaRellena = productRepository.save(
                     Product.builder()
                             .name("Pizza Fugazzeta Rellena")
                             .price(BigDecimal.valueOf(16000))
@@ -227,11 +212,11 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/1/8.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(2)
-                            .store(storeRepository.findById(1L).get())
+                            .store(galoHut)
                             .build()
             );
 
-            productRepository.save(
+            Product pizzaPepperoni = productRepository.save(
                     Product.builder()
                             .name("Pizza Pepperoni")
                             .price(BigDecimal.valueOf(14000))
@@ -239,7 +224,7 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/1/9.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(9)
-                            .store(storeRepository.findById(1L).get())
+                            .store(galoHut)
                             .build()
             );
 
@@ -251,7 +236,7 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/1/10.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(6)
-                            .store(storeRepository.findById(1L).get())
+                            .store(galoHut)
                             .build()
             );
 
@@ -263,7 +248,7 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/1/11.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(1)
-                            .store(storeRepository.findById(1L).get())
+                            .store(galoHut)
                             .build()
             );
 
@@ -275,7 +260,7 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/1/12.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(8)
-                            .store(storeRepository.findById(1L).get())
+                            .store(galoHut)
                             .build()
             );
 
@@ -287,7 +272,7 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/1/13.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(5)
-                            .store(storeRepository.findById(1L).get())
+                            .store(galoHut)
                             .build()
             );
 
@@ -299,7 +284,7 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/1/14.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(3)
-                            .store(storeRepository.findById(1L).get())
+                            .store(galoHut)
                             .build()
             );
 
@@ -311,15 +296,12 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/1/15.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(7)
-                            .store(storeRepository.findById(1L).get())
+                            .store(galoHut)
                             .build()
             );
 
-
-
-/////////////// Productos de Sushi de Sofia
-
-            productRepository.save(
+            ////////////// Productos de Sushi de Sofía
+            Product nigiriSalmon = productRepository.save(
                     Product.builder()
                             .name("Nigiri de Salmón")
                             .price(BigDecimal.valueOf(25100))
@@ -327,11 +309,11 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/2/1.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(10)
-                            .store(storeRepository.findById(2L).get())
+                            .store(sushiZen)
                             .build()
             );
 
-            productRepository.save(
+            Product rollPhiladelphia = productRepository.save(
                     Product.builder()
                             .name("Roll Philadelphia")
                             .price(BigDecimal.valueOf(23500))
@@ -339,11 +321,11 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/2/2.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(6)
-                            .store(storeRepository.findById(2L).get())
+                            .store(sushiZen)
                             .build()
             );
 
-            productRepository.save(
+            Product rollNewYork = productRepository.save(
                     Product.builder()
                             .name("Roll New York")
                             .price(BigDecimal.valueOf(22800))
@@ -351,11 +333,11 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/2/3.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(4)
-                            .store(storeRepository.findById(2L).get())
+                            .store(sushiZen)
                             .build()
             );
 
-            productRepository.save(
+            Product rollCalifornia = productRepository.save(
                     Product.builder()
                             .name("Roll California")
                             .price(BigDecimal.valueOf(20500))
@@ -363,11 +345,11 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/2/4.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(9)
-                            .store(storeRepository.findById(2L).get())
+                            .store(sushiZen)
                             .build()
             );
 
-            productRepository.save(
+            Product hotRollSalmon = productRepository.save(
                     Product.builder()
                             .name("Hot Roll de Salmón")
                             .price(BigDecimal.valueOf(24900))
@@ -375,7 +357,7 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/2/5.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(2)
-                            .store(storeRepository.findById(2L).get())
+                            .store(sushiZen)
                             .build()
             );
 
@@ -387,11 +369,11 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/2/6.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(0)
-                            .store(storeRepository.findById(2L).get())
+                            .store(sushiZen)
                             .build()
             );
 
-            productRepository.save(
+            Product rollBuenosAires = productRepository.save(
                     Product.builder()
                             .name("Roll Buenos Aires")
                             .price(BigDecimal.valueOf(26200))
@@ -399,7 +381,7 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/2/7.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(5)
-                            .store(storeRepository.findById(2L).get())
+                            .store(sushiZen)
                             .build()
             );
 
@@ -411,11 +393,11 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/2/8.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(7)
-                            .store(storeRepository.findById(2L).get())
+                            .store(sushiZen)
                             .build()
             );
 
-            productRepository.save(
+            Product rollAcevichado = productRepository.save(
                     Product.builder()
                             .name("Roll Acevichado")
                             .price(BigDecimal.valueOf(26500))
@@ -423,7 +405,7 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/2/9.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(3)
-                            .store(storeRepository.findById(2L).get())
+                            .store(sushiZen)
                             .build()
             );
 
@@ -435,7 +417,7 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/2/10.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(8)
-                            .store(storeRepository.findById(2L).get())
+                            .store(sushiZen)
                             .build()
             );
 
@@ -447,11 +429,11 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/2/11.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(4)
-                            .store(storeRepository.findById(2L).get())
+                            .store(sushiZen)
                             .build()
             );
 
-            productRepository.save(
+            Product combinado30 = productRepository.save(
                     Product.builder()
                             .name("Combinado 30 Piezas")
                             .price(BigDecimal.valueOf(48000))
@@ -459,311 +441,15 @@ public class DataSeeder implements CommandLineRunner {
                             .imageURL("/assets/productImgs/2/12.jpg")
                             .status(EProductStatus.AVAILABLE)
                             .stock(1)
-                            .store(storeRepository.findById(2L).get())
+                            .store(sushiZen)
                             .build()
             );
 
-
-
-
-
-/*
-
-            List<Product> pizzaProducts = productRepository.findAll()
-                    .stream()
-                    .filter(product -> product.getStore().getId().equals(1L))
-                    .limit(3)
-                    .toList();
-
-            User consumer = userRepository.findByEmail("juanSky@mail.com").get();
-
-            User rider = userRepository.findByEmail("ana@mail.com").get();
-
-            Store pizzaStore = storeRepository.findById(1L).get();
-
-            orderRepository.save(
+            ////////////// Pedidos y Reseñas de Galo Hut
+            Order orderGalo1 = orderRepository.save(
                     Order.builder()
-                            .consumer(consumer)
-                            .rider(null)
-                            .store(pizzaStore)
-                            .products(List.of(
-                                    pizzaProducts.get(0),
-                                    pizzaProducts.get(1)
-                            ))
-                            .customerAddress("Av Colon 1234")
-                            .customerLatitude(BigDecimal.valueOf(-37.9970000))
-                            .customerLongitude(BigDecimal.valueOf(-57.5500000))
-                            .longitude(pizzaStore.getLongitude())
-                            .latitude(pizzaStore.getLatitude())
-                            .total(
-                                    pizzaProducts.get(0).getPrice()
-                                            .add(pizzaProducts.get(1).getPrice())
-                            )
-                            .status(EOrderStatus.PENDING)
-                            .paymentType(EPaymentType.EFECTIVO)
-                            .build()
-            );
-
-            orderRepository.save(
-                    Order.builder()
-                            .consumer(consumer)
-                            .rider(rider)
-                            .store(pizzaStore)
-                            .products(List.of(
-                                    pizzaProducts.get(1),
-                                    pizzaProducts.get(2)
-                            ))
-                            .customerAddress("Av Independencia 4321")
-                            .customerLatitude(BigDecimal.valueOf(-37.9911111))
-                            .customerLongitude(BigDecimal.valueOf(-57.5611111))
-                            .longitude(pizzaStore.getLongitude())
-                            .latitude(pizzaStore.getLatitude())
-                            .total(
-                                    pizzaProducts.get(1).getPrice()
-                                            .add(pizzaProducts.get(2).getPrice())
-                            )
-                            .status(EOrderStatus.CONFIRMED)
-                            .paymentType(EPaymentType.TRANSFERENCIA)
-                            .build()
-            );
-
-            orderRepository.save(
-                    Order.builder()
-                            .consumer(consumer)
-                            .rider(rider)
-                            .store(pizzaStore)
-                            .products(List.of(
-                                    pizzaProducts.get(0)
-                            ))
-                            .customerAddress("Calle Falsa 123")
-                            .longitude(pizzaStore.getLongitude())
-                            .latitude(pizzaStore.getLatitude())
-                            .customerLatitude(BigDecimal.valueOf(-37.9855555))
-                            .customerLongitude(BigDecimal.valueOf(-57.5755555))
-                            .total(
-                                    pizzaProducts.get(0).getPrice()
-                            )
-                            .status(EOrderStatus.COMPLETED)
-                            .paymentType(EPaymentType.EFECTIVO)
-                            .build()
-            );
-
-            orderRepository.save(
-                    Order.builder()
-                            .consumer(consumer)
-                            .rider(null)
-                            .store(pizzaStore)
-                            .products(List.of(
-                                    pizzaProducts.get(2)
-                            ))
-                            .customerAddress("Diagonal Pueyrredon 555")
-                            .longitude(pizzaStore.getLongitude())
-                            .latitude(pizzaStore.getLatitude())
-                            .customerLatitude(BigDecimal.valueOf(-37.9888888))
-                            .customerLongitude(BigDecimal.valueOf(-57.5666666))
-                            .total(
-                                    pizzaProducts.get(2).getPrice()
-                            )
-                            .status(EOrderStatus.CANCELLED)
-                            .paymentType(EPaymentType.TRANSFERENCIA)
-                            .build()
-            );
-
-            productRepository.save(
-                    Product.builder()
-                            .name("Napolitana")
-                            .price(BigDecimal.valueOf(10.5))
-                            .description("Pizza Napo con todo")
-                            .imageURL("/pizzaNapolitana")
-                            .status(EProductStatus.AVAILABLE)
-                            .store(storeRepository.findById(1L).get())
-                            .build()
-            );
-
-            productRepository.save(
-                    Product.builder()
-                            .name("Calabrese")
-                            .price(BigDecimal.valueOf(14.0))
-                            .description("Pizza Calabria con todo")
-                            .imageURL("/pizzaCalabrese")
-                            .status(EProductStatus.AVAILABLE)
-                            .store(storeRepository.findById(1L).get())
-                            .build()
-            );
-
-            storeRepository.save(
-                    Store.builder()
-                            .name("Lomitos Hut de Monica")
-                            .address("Calle 20")
-                            .owner(userRepository.findByEmail("monicaazul@mail.com").get())
-                            .latitude(BigDecimal.valueOf(-37.982457540007395))
-                            .longitude(BigDecimal.valueOf(-57.56733097751799))
-                            .build()
-            );
-
-
-
-
-            productRepository.save(
-                    Product.builder()
-                            .name("Lomo completo")
-                            .price(BigDecimal.valueOf(12.5))
-                            .description("Lomo complete con todo")
-                            .imageURL("/lomoCompleto")
-                            .status(EProductStatus.AVAILABLE)
-                            .store(storeRepository.findById(2L).get())
-                            .build()
-            );
-
-            productRepository.save(
-                    Product.builder()
-                            .name("Lomo basico")
-                            .price(BigDecimal.valueOf(5.5))
-                            .description("Lomo solo")
-                            .imageURL("/lomo basico")
-                            .status(EProductStatus.AVAILABLE)
-                            .store(storeRepository.findById(2L).get())
-                            .build()
-            );
-*/
-            User consumer = userRepository.findByEmail("lucas@mail.com").get();
-            User rider = userRepository.findByEmail("tomas@mail.com").get();
-            Store galoHut = storeRepository.findById(1L).get();
-            Store sushiZen = storeRepository.findById(2L).get();
-
-            ////////////// Reseñas para Galo Hut
-            reviewRepository.save(
-                    Review.builder()
-                            .orderId(101L)
-                            .storeId(galoHut.getId())
-                            .storeName(galoHut.getName())
-                            .consumerId(consumer.getId())
-                            .consumerName("Lucas Darth Vader")
-                            .rating(5)
-                            .comment("¡Espectacular la Fugazzeta Rellena! Llegó súper caliente y con muchísimo queso. Sin dudas vuelvo a pedir.")
-                            .items(List.of(
-                                    new OrderHistoryItem("Pizza Fugazzeta Rellena", BigDecimal.valueOf(16000), 1),
-                                    new OrderHistoryItem("Pizza Muzzarella", BigDecimal.valueOf(11000), 1)
-                            ))
-                            .build()
-            );
-
-            reviewRepository.save(
-                    Review.builder()
-                            .orderId(102L)
-                            .storeId(galoHut.getId())
-                            .storeName(galoHut.getName())
-                            .consumerId(consumer.getId())
-                            .consumerName("Lucas Darth Vader")
-                            .rating(4)
-                            .comment("Muy buena la masa y el sabor de la Calabresa. Tardó unos minutitos más de lo esperado pero valió la pena.")
-                            .items(List.of(
-                                    new OrderHistoryItem("Pizza Calabresa", BigDecimal.valueOf(13500), 1)
-                            ))
-                            .build()
-            );
-
-            reviewRepository.save(
-                    Review.builder()
-                            .orderId(103L)
-                            .storeId(galoHut.getId())
-                            .storeName(galoHut.getName())
-                            .consumerId(consumer.getId())
-                            .consumerName("Lucas Darth Vader")
-                            .rating(3)
-                            .comment("La Napolitana estaba rica, pero llegó un poco tibia y con poco ajo. Zafa, aunque esperaba un poco más.")
-                            .items(List.of(
-                                    new OrderHistoryItem("Pizza Napolitana", BigDecimal.valueOf(12500), 1),
-                                    new OrderHistoryItem("Pizza Jamón y Morrones", BigDecimal.valueOf(13200), 1)
-                            ))
-                            .build()
-            );
-
-            reviewRepository.save(
-                    Review.builder()
-                            .orderId(104L)
-                            .storeId(galoHut.getId())
-                            .storeName(galoHut.getName())
-                            .consumerId(consumer.getId())
-                            .consumerName("Lucas Darth Vader")
-                            .rating(2)
-                            .comment("Vino bastante cargada de sal y con la masa un poco blanda en el centro. Una lástima.")
-                            .items(List.of(
-                                    new OrderHistoryItem("Pizza Rúcula y Crudo", BigDecimal.valueOf(15200), 1)
-                            ))
-                            .build()
-            );
-
-            ////////////// Reseñas para Sushi Zen
-            reviewRepository.save(
-                    Review.builder()
-                            .orderId(105L)
-                            .storeId(sushiZen.getId())
-                            .storeName(sushiZen.getName())
-                            .consumerId(consumer.getId())
-                            .consumerName("Lucas Darth Vader")
-                            .rating(5)
-                            .comment("El mejor sushi de Mar del Plata. El Combinado de 30 piezas súper fresco y con excelente presentación.")
-                            .items(List.of(
-                                    new OrderHistoryItem("Combinado 30 Piezas", BigDecimal.valueOf(48000), 1)
-                            ))
-                            .build()
-            );
-
-            reviewRepository.save(
-                    Review.builder()
-                            .orderId(106L)
-                            .storeId(sushiZen.getId())
-                            .storeName(sushiZen.getName())
-                            .consumerId(consumer.getId())
-                            .consumerName("Lucas Darth Vader")
-                            .rating(5)
-                            .comment("Increíbles el Roll Acevichado y los Nigiris, se nota que el salmón es del día. Llegó impecable.")
-                            .items(List.of(
-                                    new OrderHistoryItem("Roll Acevichado", BigDecimal.valueOf(26500), 1),
-                                    new OrderHistoryItem("Nigiri de Salmón", BigDecimal.valueOf(25100), 1)
-                            ))
-                            .build()
-            );
-
-            reviewRepository.save(
-                    Review.builder()
-                            .orderId(107L)
-                            .storeId(sushiZen.getId())
-                            .storeName(sushiZen.getName())
-                            .consumerId(consumer.getId())
-                            .consumerName("Lucas Darth Vader")
-                            .rating(3)
-                            .comment("El Philadelphia estaba bien, pero el Hot Roll perdió bastante lo crocante en el viaje. Bien de sabor pero mejorable.")
-                            .items(List.of(
-                                    new OrderHistoryItem("Roll Philadelphia", BigDecimal.valueOf(23500), 1),
-                                    new OrderHistoryItem("Hot Roll de Salmón", BigDecimal.valueOf(24900), 1)
-                            ))
-                            .build()
-            );
-
-            reviewRepository.save(
-                    Review.builder()
-                            .orderId(108L)
-                            .storeId(sushiZen.getId())
-                            .storeName(sushiZen.getName())
-                            .consumerId(consumer.getId())
-                            .consumerName("Lucas Darth Vader")
-                            .rating(2)
-                            .comment("Me pareció un poco chico el tamaño de las piezas para lo que sale, y faltó salsa de soja extra.")
-                            .items(List.of(
-                                    new OrderHistoryItem("Roll California", BigDecimal.valueOf(20500), 1),
-                                    new OrderHistoryItem("Roll New York", BigDecimal.valueOf(22800), 1)
-                            ))
-                            .build()
-            );
-
-            ////////////// 2 pedidos completados SIN reseñar (para probar el botón "Dejar reseña" con lucas@mail.com)
-            Product pizzaPepperoni = productRepository.findById(9L).get();
-            orderRepository.save(
-                    Order.builder()
-                            .consumer(consumer)
-                            .rider(rider)
+                            .consumer(lucas)
+                            .rider(tomas)
                             .store(galoHut)
                             .customerAddress("Av. Colón 2450 - MDP")
                             .customerLatitude(BigDecimal.valueOf(-37.9970000))
@@ -771,11 +457,148 @@ public class DataSeeder implements CommandLineRunner {
                             .latitude(galoHut.getLatitude())
                             .longitude(galoHut.getLongitude())
                             .items(List.of(
-                                    OrderItem.builder()
-                                            .product(pizzaPepperoni)
-                                            .quantity(1)
-                                            .unitPrice(pizzaPepperoni.getPrice())
-                                            .build()
+                                    OrderItem.builder().product(pizzaFugazzetaRellena).quantity(1).unitPrice(pizzaFugazzetaRellena.getPrice()).build(),
+                                    OrderItem.builder().product(pizzaMuzzarella).quantity(1).unitPrice(pizzaMuzzarella.getPrice()).build()
+                            ))
+                            .total(BigDecimal.valueOf(27000))
+                            .status(EOrderStatus.COMPLETED)
+                            .paymentType(EPaymentType.TRANSFERENCIA)
+                            .build()
+            );
+
+            reviewRepository.save(
+                    Review.builder()
+                            .orderId(orderGalo1.getId())
+                            .storeId(galoHut.getId())
+                            .storeName(galoHut.getName())
+                            .consumerId(lucas.getId())
+                            .consumerName("Lucas Darth Vader")
+                            .rating(5)
+                            .comment("¡Espectacular la Fugazzeta Rellena! Llegó súper caliente y con muchísimo queso. Sin dudas vuelvo a pedir.")
+                            .items(List.of(
+                                    new OrderHistoryItem(pizzaFugazzetaRellena.getName(), pizzaFugazzetaRellena.getPrice(), 1),
+                                    new OrderHistoryItem(pizzaMuzzarella.getName(), pizzaMuzzarella.getPrice(), 1)
+                            ))
+                            .build()
+            );
+
+            Order orderGalo2 = orderRepository.save(
+                    Order.builder()
+                            .consumer(lucas)
+                            .rider(tomas)
+                            .store(galoHut)
+                            .customerAddress("Av. Colón 2450 - MDP")
+                            .customerLatitude(BigDecimal.valueOf(-37.9970000))
+                            .customerLongitude(BigDecimal.valueOf(-57.5500000))
+                            .latitude(galoHut.getLatitude())
+                            .longitude(galoHut.getLongitude())
+                            .items(List.of(
+                                    OrderItem.builder().product(pizzaCalabresa).quantity(1).unitPrice(pizzaCalabresa.getPrice()).build()
+                            ))
+                            .total(BigDecimal.valueOf(13500))
+                            .status(EOrderStatus.COMPLETED)
+                            .paymentType(EPaymentType.EFECTIVO)
+                            .build()
+            );
+
+            reviewRepository.save(
+                    Review.builder()
+                            .orderId(orderGalo2.getId())
+                            .storeId(galoHut.getId())
+                            .storeName(galoHut.getName())
+                            .consumerId(lucas.getId())
+                            .consumerName("Lucas Darth Vader")
+                            .rating(4)
+                            .comment("Muy buena la masa y el sabor de la Calabresa. Tardó unos minutitos más de lo esperado pero valió la pena.")
+                            .items(List.of(
+                                    new OrderHistoryItem(pizzaCalabresa.getName(), pizzaCalabresa.getPrice(), 1)
+                            ))
+                            .build()
+            );
+
+            Order orderGalo3 = orderRepository.save(
+                    Order.builder()
+                            .consumer(lucas)
+                            .rider(tomas)
+                            .store(galoHut)
+                            .customerAddress("Av. Colón 2450 - MDP")
+                            .customerLatitude(BigDecimal.valueOf(-37.9970000))
+                            .customerLongitude(BigDecimal.valueOf(-57.5500000))
+                            .latitude(galoHut.getLatitude())
+                            .longitude(galoHut.getLongitude())
+                            .items(List.of(
+                                    OrderItem.builder().product(pizzaNapolitana).quantity(1).unitPrice(pizzaNapolitana.getPrice()).build(),
+                                    OrderItem.builder().product(pizzaJamonMorrones).quantity(1).unitPrice(pizzaJamonMorrones.getPrice()).build()
+                            ))
+                            .total(BigDecimal.valueOf(25700))
+                            .status(EOrderStatus.COMPLETED)
+                            .paymentType(EPaymentType.TRANSFERENCIA)
+                            .build()
+            );
+
+            reviewRepository.save(
+                    Review.builder()
+                            .orderId(orderGalo3.getId())
+                            .storeId(galoHut.getId())
+                            .storeName(galoHut.getName())
+                            .consumerId(lucas.getId())
+                            .consumerName("Lucas Darth Vader")
+                            .rating(3)
+                            .comment("La Napolitana estaba rica, pero llegó un poco tibia y con poco ajo. Zafa, aunque esperaba un poco más.")
+                            .items(List.of(
+                                    new OrderHistoryItem(pizzaNapolitana.getName(), pizzaNapolitana.getPrice(), 1),
+                                    new OrderHistoryItem(pizzaJamonMorrones.getName(), pizzaJamonMorrones.getPrice(), 1)
+                            ))
+                            .build()
+            );
+
+            Order orderGalo4 = orderRepository.save(
+                    Order.builder()
+                            .consumer(lucas)
+                            .rider(tomas)
+                            .store(galoHut)
+                            .customerAddress("Av. Colón 2450 - MDP")
+                            .customerLatitude(BigDecimal.valueOf(-37.9970000))
+                            .customerLongitude(BigDecimal.valueOf(-57.5500000))
+                            .latitude(galoHut.getLatitude())
+                            .longitude(galoHut.getLongitude())
+                            .items(List.of(
+                                    OrderItem.builder().product(pizzaRuculaCrudo).quantity(1).unitPrice(pizzaRuculaCrudo.getPrice()).build()
+                            ))
+                            .total(BigDecimal.valueOf(15200))
+                            .status(EOrderStatus.COMPLETED)
+                            .paymentType(EPaymentType.EFECTIVO)
+                            .build()
+            );
+
+            reviewRepository.save(
+                    Review.builder()
+                            .orderId(orderGalo4.getId())
+                            .storeId(galoHut.getId())
+                            .storeName(galoHut.getName())
+                            .consumerId(lucas.getId())
+                            .consumerName("Lucas Darth Vader")
+                            .rating(2)
+                            .comment("Vino bastante cargada de sal y con la masa un poco blanda en el centro. Una lástima.")
+                            .items(List.of(
+                                    new OrderHistoryItem(pizzaRuculaCrudo.getName(), pizzaRuculaCrudo.getPrice(), 1)
+                            ))
+                            .build()
+            );
+
+            // Pedido completado de Galo Hut SIN reseña (para probar el botón "Dejar reseña")
+            orderRepository.save(
+                    Order.builder()
+                            .consumer(lucas)
+                            .rider(tomas)
+                            .store(galoHut)
+                            .customerAddress("Av. Colón 2450 - MDP")
+                            .customerLatitude(BigDecimal.valueOf(-37.9970000))
+                            .customerLongitude(BigDecimal.valueOf(-57.5500000))
+                            .latitude(galoHut.getLatitude())
+                            .longitude(galoHut.getLongitude())
+                            .items(List.of(
+                                    OrderItem.builder().product(pizzaPepperoni).quantity(1).unitPrice(pizzaPepperoni.getPrice()).build()
                             ))
                             .total(pizzaPepperoni.getPrice())
                             .status(EOrderStatus.COMPLETED)
@@ -783,11 +606,11 @@ public class DataSeeder implements CommandLineRunner {
                             .build()
             );
 
-            Product rollBuenosAires = productRepository.findById(22L).get();
-            orderRepository.save(
+            ////////////// Pedidos y Reseñas de Sushi Zen
+            Order orderSushi1 = orderRepository.save(
                     Order.builder()
-                            .consumer(consumer)
-                            .rider(rider)
+                            .consumer(lucas)
+                            .rider(tomas)
                             .store(sushiZen)
                             .customerAddress("Av. Colón 2450 - MDP")
                             .customerLatitude(BigDecimal.valueOf(-37.9970000))
@@ -795,11 +618,150 @@ public class DataSeeder implements CommandLineRunner {
                             .latitude(sushiZen.getLatitude())
                             .longitude(sushiZen.getLongitude())
                             .items(List.of(
-                                    OrderItem.builder()
-                                            .product(rollBuenosAires)
-                                            .quantity(1)
-                                            .unitPrice(rollBuenosAires.getPrice())
-                                            .build()
+                                    OrderItem.builder().product(combinado30).quantity(1).unitPrice(combinado30.getPrice()).build()
+                            ))
+                            .total(combinado30.getPrice())
+                            .status(EOrderStatus.COMPLETED)
+                            .paymentType(EPaymentType.TRANSFERENCIA)
+                            .build()
+            );
+
+            reviewRepository.save(
+                    Review.builder()
+                            .orderId(orderSushi1.getId())
+                            .storeId(sushiZen.getId())
+                            .storeName(sushiZen.getName())
+                            .consumerId(lucas.getId())
+                            .consumerName("Lucas Darth Vader")
+                            .rating(5)
+                            .comment("El mejor sushi de Mar del Plata. El Combinado de 30 piezas súper fresco y con excelente presentación.")
+                            .items(List.of(
+                                    new OrderHistoryItem(combinado30.getName(), combinado30.getPrice(), 1)
+                            ))
+                            .build()
+            );
+
+            Order orderSushi2 = orderRepository.save(
+                    Order.builder()
+                            .consumer(lucas)
+                            .rider(tomas)
+                            .store(sushiZen)
+                            .customerAddress("Av. Colón 2450 - MDP")
+                            .customerLatitude(BigDecimal.valueOf(-37.9970000))
+                            .customerLongitude(BigDecimal.valueOf(-57.5500000))
+                            .latitude(sushiZen.getLatitude())
+                            .longitude(sushiZen.getLongitude())
+                            .items(List.of(
+                                    OrderItem.builder().product(rollAcevichado).quantity(1).unitPrice(rollAcevichado.getPrice()).build(),
+                                    OrderItem.builder().product(nigiriSalmon).quantity(1).unitPrice(nigiriSalmon.getPrice()).build()
+                            ))
+                            .total(BigDecimal.valueOf(51600))
+                            .status(EOrderStatus.COMPLETED)
+                            .paymentType(EPaymentType.TRANSFERENCIA)
+                            .build()
+            );
+
+            reviewRepository.save(
+                    Review.builder()
+                            .orderId(orderSushi2.getId())
+                            .storeId(sushiZen.getId())
+                            .storeName(sushiZen.getName())
+                            .consumerId(lucas.getId())
+                            .consumerName("Lucas Darth Vader")
+                            .rating(5)
+                            .comment("Increíbles el Roll Acevichado y los Nigiris, se nota que el salmón es del día. Llegó impecable.")
+                            .items(List.of(
+                                    new OrderHistoryItem(rollAcevichado.getName(), rollAcevichado.getPrice(), 1),
+                                    new OrderHistoryItem(nigiriSalmon.getName(), nigiriSalmon.getPrice(), 1)
+                            ))
+                            .build()
+            );
+
+            Order orderSushi3 = orderRepository.save(
+                    Order.builder()
+                            .consumer(lucas)
+                            .rider(tomas)
+                            .store(sushiZen)
+                            .customerAddress("Av. Colón 2450 - MDP")
+                            .customerLatitude(BigDecimal.valueOf(-37.9970000))
+                            .customerLongitude(BigDecimal.valueOf(-57.5500000))
+                            .latitude(sushiZen.getLatitude())
+                            .longitude(sushiZen.getLongitude())
+                            .items(List.of(
+                                    OrderItem.builder().product(rollPhiladelphia).quantity(1).unitPrice(rollPhiladelphia.getPrice()).build(),
+                                    OrderItem.builder().product(hotRollSalmon).quantity(1).unitPrice(hotRollSalmon.getPrice()).build()
+                            ))
+                            .total(BigDecimal.valueOf(48400))
+                            .status(EOrderStatus.COMPLETED)
+                            .paymentType(EPaymentType.EFECTIVO)
+                            .build()
+            );
+
+            reviewRepository.save(
+                    Review.builder()
+                            .orderId(orderSushi3.getId())
+                            .storeId(sushiZen.getId())
+                            .storeName(sushiZen.getName())
+                            .consumerId(lucas.getId())
+                            .consumerName("Lucas Darth Vader")
+                            .rating(3)
+                            .comment("El Philadelphia estaba bien, pero el Hot Roll perdió bastante lo crocante en el viaje. Bien de sabor pero mejorable.")
+                            .items(List.of(
+                                    new OrderHistoryItem(rollPhiladelphia.getName(), rollPhiladelphia.getPrice(), 1),
+                                    new OrderHistoryItem(hotRollSalmon.getName(), hotRollSalmon.getPrice(), 1)
+                            ))
+                            .build()
+            );
+
+            Order orderSushi4 = orderRepository.save(
+                    Order.builder()
+                            .consumer(lucas)
+                            .rider(tomas)
+                            .store(sushiZen)
+                            .customerAddress("Av. Colón 2450 - MDP")
+                            .customerLatitude(BigDecimal.valueOf(-37.9970000))
+                            .customerLongitude(BigDecimal.valueOf(-57.5500000))
+                            .latitude(sushiZen.getLatitude())
+                            .longitude(sushiZen.getLongitude())
+                            .items(List.of(
+                                    OrderItem.builder().product(rollCalifornia).quantity(1).unitPrice(rollCalifornia.getPrice()).build(),
+                                    OrderItem.builder().product(rollNewYork).quantity(1).unitPrice(rollNewYork.getPrice()).build()
+                            ))
+                            .total(BigDecimal.valueOf(43300))
+                            .status(EOrderStatus.COMPLETED)
+                            .paymentType(EPaymentType.EFECTIVO)
+                            .build()
+            );
+
+            reviewRepository.save(
+                    Review.builder()
+                            .orderId(orderSushi4.getId())
+                            .storeId(sushiZen.getId())
+                            .storeName(sushiZen.getName())
+                            .consumerId(lucas.getId())
+                            .consumerName("Lucas Darth Vader")
+                            .rating(2)
+                            .comment("Me pareció un poco chico el tamaño de las piezas para lo que sale, y faltó salsa de soja extra.")
+                            .items(List.of(
+                                    new OrderHistoryItem(rollCalifornia.getName(), rollCalifornia.getPrice(), 1),
+                                    new OrderHistoryItem(rollNewYork.getName(), rollNewYork.getPrice(), 1)
+                            ))
+                            .build()
+            );
+
+            // Pedido completado de Sushi Zen SIN reseña (para probar el botón "Dejar reseña")
+            orderRepository.save(
+                    Order.builder()
+                            .consumer(lucas)
+                            .rider(tomas)
+                            .store(sushiZen)
+                            .customerAddress("Av. Colón 2450 - MDP")
+                            .customerLatitude(BigDecimal.valueOf(-37.9970000))
+                            .customerLongitude(BigDecimal.valueOf(-57.5500000))
+                            .latitude(sushiZen.getLatitude())
+                            .longitude(sushiZen.getLongitude())
+                            .items(List.of(
+                                    OrderItem.builder().product(rollBuenosAires).quantity(1).unitPrice(rollBuenosAires.getPrice()).build()
                             ))
                             .total(rollBuenosAires.getPrice())
                             .status(EOrderStatus.COMPLETED)
@@ -809,7 +771,5 @@ public class DataSeeder implements CommandLineRunner {
 
             System.out.println("Datos de prueba cargados");
         }
-
-
     }
 }

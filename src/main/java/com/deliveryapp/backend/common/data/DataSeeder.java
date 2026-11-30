@@ -23,6 +23,9 @@ import java.math.RoundingMode;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.IntStream;
+import com.deliveryapp.backend.order.model.OrderHistoryItem;
+import com.deliveryapp.backend.review.model.Review;
+import com.deliveryapp.backend.review.repository.ReviewRepository;
 
 import static io.micrometer.common.util.StringUtils.truncate;
 
@@ -34,6 +37,7 @@ public class DataSeeder implements CommandLineRunner {
     private final ProductRepository productRepository;
     private final PasswordEncoder passwordEncoder;
     private final OrderRepository orderRepository;
+    private final ReviewRepository reviewRepository;
 
     @Override
     public void run(String... args) throws Exception {
@@ -622,6 +626,186 @@ public class DataSeeder implements CommandLineRunner {
                             .build()
             );
 */
+            User consumer = userRepository.findByEmail("lucas@mail.com").get();
+            User rider = userRepository.findByEmail("tomas@mail.com").get();
+            Store galoHut = storeRepository.findById(1L).get();
+            Store sushiZen = storeRepository.findById(2L).get();
+
+            ////////////// Reseñas para Galo Hut
+            reviewRepository.save(
+                    Review.builder()
+                            .orderId(101L)
+                            .storeId(galoHut.getId())
+                            .storeName(galoHut.getName())
+                            .consumerId(consumer.getId())
+                            .consumerName("Lucas Darth Vader")
+                            .rating(5)
+                            .comment("¡Espectacular la Fugazzeta Rellena! Llegó súper caliente y con muchísimo queso. Sin dudas vuelvo a pedir.")
+                            .items(List.of(
+                                    new OrderHistoryItem("Pizza Fugazzeta Rellena", BigDecimal.valueOf(16000), 1),
+                                    new OrderHistoryItem("Pizza Muzzarella", BigDecimal.valueOf(11000), 1)
+                            ))
+                            .build()
+            );
+
+            reviewRepository.save(
+                    Review.builder()
+                            .orderId(102L)
+                            .storeId(galoHut.getId())
+                            .storeName(galoHut.getName())
+                            .consumerId(consumer.getId())
+                            .consumerName("Lucas Darth Vader")
+                            .rating(4)
+                            .comment("Muy buena la masa y el sabor de la Calabresa. Tardó unos minutitos más de lo esperado pero valió la pena.")
+                            .items(List.of(
+                                    new OrderHistoryItem("Pizza Calabresa", BigDecimal.valueOf(13500), 1)
+                            ))
+                            .build()
+            );
+
+            reviewRepository.save(
+                    Review.builder()
+                            .orderId(103L)
+                            .storeId(galoHut.getId())
+                            .storeName(galoHut.getName())
+                            .consumerId(consumer.getId())
+                            .consumerName("Lucas Darth Vader")
+                            .rating(3)
+                            .comment("La Napolitana estaba rica, pero llegó un poco tibia y con poco ajo. Zafa, aunque esperaba un poco más.")
+                            .items(List.of(
+                                    new OrderHistoryItem("Pizza Napolitana", BigDecimal.valueOf(12500), 1),
+                                    new OrderHistoryItem("Pizza Jamón y Morrones", BigDecimal.valueOf(13200), 1)
+                            ))
+                            .build()
+            );
+
+            reviewRepository.save(
+                    Review.builder()
+                            .orderId(104L)
+                            .storeId(galoHut.getId())
+                            .storeName(galoHut.getName())
+                            .consumerId(consumer.getId())
+                            .consumerName("Lucas Darth Vader")
+                            .rating(2)
+                            .comment("Vino bastante cargada de sal y con la masa un poco blanda en el centro. Una lástima.")
+                            .items(List.of(
+                                    new OrderHistoryItem("Pizza Rúcula y Crudo", BigDecimal.valueOf(15200), 1)
+                            ))
+                            .build()
+            );
+
+            ////////////// Reseñas para Sushi Zen
+            reviewRepository.save(
+                    Review.builder()
+                            .orderId(105L)
+                            .storeId(sushiZen.getId())
+                            .storeName(sushiZen.getName())
+                            .consumerId(consumer.getId())
+                            .consumerName("Lucas Darth Vader")
+                            .rating(5)
+                            .comment("El mejor sushi de Mar del Plata. El Combinado de 30 piezas súper fresco y con excelente presentación.")
+                            .items(List.of(
+                                    new OrderHistoryItem("Combinado 30 Piezas", BigDecimal.valueOf(48000), 1)
+                            ))
+                            .build()
+            );
+
+            reviewRepository.save(
+                    Review.builder()
+                            .orderId(106L)
+                            .storeId(sushiZen.getId())
+                            .storeName(sushiZen.getName())
+                            .consumerId(consumer.getId())
+                            .consumerName("Lucas Darth Vader")
+                            .rating(5)
+                            .comment("Increíbles el Roll Acevichado y los Nigiris, se nota que el salmón es del día. Llegó impecable.")
+                            .items(List.of(
+                                    new OrderHistoryItem("Roll Acevichado", BigDecimal.valueOf(26500), 1),
+                                    new OrderHistoryItem("Nigiri de Salmón", BigDecimal.valueOf(25100), 1)
+                            ))
+                            .build()
+            );
+
+            reviewRepository.save(
+                    Review.builder()
+                            .orderId(107L)
+                            .storeId(sushiZen.getId())
+                            .storeName(sushiZen.getName())
+                            .consumerId(consumer.getId())
+                            .consumerName("Lucas Darth Vader")
+                            .rating(3)
+                            .comment("El Philadelphia estaba bien, pero el Hot Roll perdió bastante lo crocante en el viaje. Bien de sabor pero mejorable.")
+                            .items(List.of(
+                                    new OrderHistoryItem("Roll Philadelphia", BigDecimal.valueOf(23500), 1),
+                                    new OrderHistoryItem("Hot Roll de Salmón", BigDecimal.valueOf(24900), 1)
+                            ))
+                            .build()
+            );
+
+            reviewRepository.save(
+                    Review.builder()
+                            .orderId(108L)
+                            .storeId(sushiZen.getId())
+                            .storeName(sushiZen.getName())
+                            .consumerId(consumer.getId())
+                            .consumerName("Lucas Darth Vader")
+                            .rating(2)
+                            .comment("Me pareció un poco chico el tamaño de las piezas para lo que sale, y faltó salsa de soja extra.")
+                            .items(List.of(
+                                    new OrderHistoryItem("Roll California", BigDecimal.valueOf(20500), 1),
+                                    new OrderHistoryItem("Roll New York", BigDecimal.valueOf(22800), 1)
+                            ))
+                            .build()
+            );
+
+            ////////////// 2 pedidos completados SIN reseñar (para probar el botón "Dejar reseña" con lucas@mail.com)
+            Product pizzaPepperoni = productRepository.findById(9L).get();
+            orderRepository.save(
+                    Order.builder()
+                            .consumer(consumer)
+                            .rider(rider)
+                            .store(galoHut)
+                            .customerAddress("Av. Colón 2450 - MDP")
+                            .customerLatitude(BigDecimal.valueOf(-37.9970000))
+                            .customerLongitude(BigDecimal.valueOf(-57.5500000))
+                            .latitude(galoHut.getLatitude())
+                            .longitude(galoHut.getLongitude())
+                            .items(List.of(
+                                    OrderItem.builder()
+                                            .product(pizzaPepperoni)
+                                            .quantity(1)
+                                            .unitPrice(pizzaPepperoni.getPrice())
+                                            .build()
+                            ))
+                            .total(pizzaPepperoni.getPrice())
+                            .status(EOrderStatus.COMPLETED)
+                            .paymentType(EPaymentType.TRANSFERENCIA)
+                            .build()
+            );
+
+            Product rollBuenosAires = productRepository.findById(22L).get();
+            orderRepository.save(
+                    Order.builder()
+                            .consumer(consumer)
+                            .rider(rider)
+                            .store(sushiZen)
+                            .customerAddress("Av. Colón 2450 - MDP")
+                            .customerLatitude(BigDecimal.valueOf(-37.9970000))
+                            .customerLongitude(BigDecimal.valueOf(-57.5500000))
+                            .latitude(sushiZen.getLatitude())
+                            .longitude(sushiZen.getLongitude())
+                            .items(List.of(
+                                    OrderItem.builder()
+                                            .product(rollBuenosAires)
+                                            .quantity(1)
+                                            .unitPrice(rollBuenosAires.getPrice())
+                                            .build()
+                            ))
+                            .total(rollBuenosAires.getPrice())
+                            .status(EOrderStatus.COMPLETED)
+                            .paymentType(EPaymentType.EFECTIVO)
+                            .build()
+            );
 
             System.out.println("Datos de prueba cargados");
         }

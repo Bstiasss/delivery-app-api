@@ -25,6 +25,7 @@ import com.deliveryapp.backend.product.exception.ProductException;
 import com.deliveryapp.backend.product.exception.ProductNotFoundException;
 import com.deliveryapp.backend.product.model.Product;
 import com.deliveryapp.backend.product.repository.ProductRepository;
+import com.deliveryapp.backend.review.repository.ReviewRepository;
 import com.deliveryapp.backend.store.model.Store;
 import com.deliveryapp.backend.user.enums.ERole;
 import com.deliveryapp.backend.user.exception.UserNotAuthorizedException;
@@ -58,6 +59,8 @@ public class OrderService implements IOrderService {
     private final AuthFacadeService authFacadeService;
     private final StoreRepository storeRepository;
     private final OrderHistoryService orderHistoryService;
+
+    private final ReviewRepository reviewRepository;
   //  private final UserService userService;
 
     @Override
@@ -267,7 +270,9 @@ public class OrderService implements IOrderService {
             throw new OrderNotFoundException(id);
         }
 
-        return Optional.of(OrderMapper.toResponse(order));
+        OrderResponseDTO dto = OrderMapper.toResponse(order);
+        dto.setReviewed(reviewRepository.existsByOrderId(order.getId()));
+        return Optional.of(dto);
     }
 
     /* NO TIENE SENTIDO HACER UN UPDATE DE LA ORDEN SI NO VAMOS A PERMITIR HACER
@@ -493,9 +498,20 @@ public class OrderService implements IOrderService {
     public List<OrderResponseDTO> findMyOrders() {
         if (authFacadeService.getCurrentUser().getRole().equals(ERole.ROLE_CONSUMER)) {
             Long consumerId = authFacadeService.getCurrentUser().getId();
-            return orderRepository.findByConsumerId(consumerId)
-                    .stream()
-                    .map(OrderMapper::toResponse)
+            List<Order> orders = orderRepository.findByConsumerId(consumerId);
+
+            List<Long> orderIds = orders.stream().map(Order::getId).toList();
+
+            Set<Long> reviewedIds = orderIds.isEmpty()
+                    ? Set.of()
+                    : new HashSet<>(reviewRepository.findReviewedOrderIds(orderIds));
+
+            return orders.stream()
+                    .map(order -> {
+                        OrderResponseDTO dto = OrderMapper.toResponse(order);
+                        dto.setReviewed(reviewedIds.contains(order.getId()));
+                        return dto;
+                    })
                     .toList();
         } else {
             Long riderId = authFacadeService.getCurrentUser().getId();
@@ -503,7 +519,6 @@ public class OrderService implements IOrderService {
                     .stream()
                     .map(OrderMapper::toResponse)
                     .toList();
-
         }
     }
 

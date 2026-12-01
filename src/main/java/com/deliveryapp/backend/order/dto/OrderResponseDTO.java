@@ -34,4 +34,6 @@ public class OrderResponseDTO {
     private String consumerName;
     private String riderName;
     private String storeAddress;
+
+    private boolean reviewed;
 }

@@ -5,6 +5,7 @@ import com.deliveryapp.backend.order.exception.OrderNotFoundException;
 import com.deliveryapp.backend.product.exception.InvalidParameterSortByException;
 import com.deliveryapp.backend.product.exception.ProductNotFoundException;
 import com.deliveryapp.backend.product.exception.ProductSearchMissingLocationException;
+import com.deliveryapp.backend.review.exception.ReviewAlreadyExistsException;
 import com.deliveryapp.backend.store.exception.StoreNotFoundException;
 import com.deliveryapp.backend.store.exception.StoreSearchMissingLocationException;
 import com.deliveryapp.backend.user.exception.UserEmailAlreadyRegisteredException;
@@ -43,7 +44,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({
             ProductSearchMissingLocationException.class, InvalidParameterSortByException.class, UserEmailAlreadyRegisteredException.class,
-            InvalidOrderStatusException.class, StoreSearchMissingLocationException.class
+            InvalidOrderStatusException.class, StoreSearchMissingLocationException.class, ReviewAlreadyExistsException.class
     })
     public ResponseEntity<ErrorMessage> handleBadRequestExceptions(HttpServletRequest request, Exception ex) {
         log.error("{} {} {}", ex.getMessage(), ex.getClass().getSimpleName(), request.getRequestURI());

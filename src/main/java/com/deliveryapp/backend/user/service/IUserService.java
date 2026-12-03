@@ -34,4 +34,6 @@ public interface IUserService {
     Optional<User> findUserByEmail(String email);
 
     boolean existsUserByEmail(String email);
+
+    UserResponseDTO saveRegisteredUser(UserRequestDTO userRequestDTO);
 }

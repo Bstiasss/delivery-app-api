@@ -33,6 +33,7 @@ public class UserMapper {
                 .email(dto.getEmail())
                 .password(dto.getPassword())
                 .role(role)
+                .emailVerified(true)
                 .build();
     }
 

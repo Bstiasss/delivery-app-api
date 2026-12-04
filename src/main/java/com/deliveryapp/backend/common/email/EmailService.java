@@ -40,4 +40,29 @@ public class EmailService {
 
         mailSender.send(message);
     }
+
+    public void sendPasswordResetEmail(
+            String recipient,
+            String name,
+            String resetUrl) {
+
+        SimpleMailMessage message = new SimpleMailMessage();
+
+        message.setFrom(sender);
+        message.setTo(recipient);
+        message.setSubject("Recuperación de contraseña - DeliveryApp");
+
+        message.setText(
+                "Hola " + name + ",\n\n" +
+                        "Recibimos una solicitud para restablecer la contraseña " +
+                        "de tu cuenta de DeliveryApp.\n\n" +
+                        "Para establecer una nueva contraseña, ingresá al siguiente enlace:\n\n" +
+                        resetUrl + "\n\n" +
+                        "Este enlace vence en 60 minutos y solo puede utilizarse una vez.\n\n" +
+                        "Si no solicitaste restablecer tu contraseña, podés ignorar este correo.\n\n" +
+                        "Saludos,\nEquipo de DeliveryApp"
+        );
+
+        mailSender.send(message);
+    }
 }

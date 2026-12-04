@@ -55,6 +55,7 @@ public class DataSeeder implements CommandLineRunner {
                             .email("lucas@mail.com")
                             .password(passwordEncoder.encode("passDeLucas1"))
                             .role(ERole.ROLE_CONSUMER)
+                            .emailVerified(true)
                             .build()
             );
 
@@ -65,6 +66,7 @@ public class DataSeeder implements CommandLineRunner {
                             .email("galo@mail.com")
                             .password(passwordEncoder.encode("passDeGalo1"))
                             .role(ERole.ROLE_MERCHANT)
+                            .emailVerified(true)
                             .build()
             );
 
@@ -75,6 +77,7 @@ public class DataSeeder implements CommandLineRunner {
                             .email("sofia@mail.com")
                             .password(passwordEncoder.encode("passDeSofia1"))
                             .role(ERole.ROLE_MERCHANT)
+                            .emailVerified(true)
                             .build()
             );
 
@@ -85,6 +88,7 @@ public class DataSeeder implements CommandLineRunner {
                             .email("tomas@mail.com")
                             .password(passwordEncoder.encode("passDeTomas1"))
                             .role(ERole.ROLE_RIDER)
+                            .emailVerified(true)
                             .build()
             );
 
@@ -95,6 +99,7 @@ public class DataSeeder implements CommandLineRunner {
                             .email("nico@mail.com")
                             .password(passwordEncoder.encode("passDeNico1"))
                             .role(ERole.ROLE_ADMINISTRATOR)
+                            .emailVerified(true)
                             .build()
             );
 

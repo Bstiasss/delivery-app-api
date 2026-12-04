@@ -152,4 +152,16 @@ public class UserService implements IUserService {
     public boolean existsUserByEmail(String email) {
         return userRepository.existsByEmail(email);
     }
+
+    @Override
+    public UserResponseDTO saveRegisteredUser(UserRequestDTO dto) {
+
+        User user = userMapper.toEntity(dto);
+
+        user.setEmailVerified(false);
+
+        User savedUser = userRepository.save(user);
+
+        return userMapper.toResponse(savedUser);
+    }
 }

@@ -11,6 +11,7 @@ import com.deliveryapp.backend.user.exception.UserNotAuthorizedException;
 import com.deliveryapp.backend.user.model.User;
 import com.deliveryapp.backend.user.service.EmailVerificationService;
 import com.deliveryapp.backend.user.service.IUserService;
+import com.deliveryapp.backend.user.service.PasswordResetService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +32,7 @@ public class AuthController {
     private final JwtService jwtService;
     private final AuthFacadeService authFacadeService;
     private final EmailVerificationService emailVerificationService;
+    private final PasswordResetService passwordResetService;
 
     @PostMapping("/register")
     public ResponseEntity<MessageResponseDTO> register(
@@ -135,5 +137,50 @@ public class AuthController {
         log.info("User with email {} logged in", dto.getEmail());
 
         return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<MessageResponseDTO> forgotPassword(
+            @Valid @RequestBody ForgotPasswordRequestDTO dto) {
+
+        passwordResetService.sendPasswordResetEmail(dto.getEmail());
+
+        return ResponseEntity.ok(
+                new MessageResponseDTO(
+                        "Si existe una cuenta verificada con ese correo, recibirás un enlace para restablecer tu contraseña.",
+                        dto.getEmail()
+                )
+        );
+    }
+
+    @PostMapping("/validate-reset-token")
+    public ResponseEntity<MessageResponseDTO> validateResetToken(
+            @Valid @RequestBody ValidateResetTokenRequestDTO dto) {
+
+        passwordResetService.validateResetToken(dto.getToken());
+
+        return ResponseEntity.ok(
+                new MessageResponseDTO(
+                        "El enlace de recuperación es válido.",
+                        null
+                )
+        );
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<MessageResponseDTO> resetPassword(
+            @Valid @RequestBody ResetPasswordRequestDTO dto) {
+
+        passwordResetService.resetPassword(
+                dto.getToken(),
+                dto.getNewPassword()
+        );
+
+        return ResponseEntity.ok(
+                new MessageResponseDTO(
+                        "Tu contraseña fue restablecida correctamente. Ya podés iniciar sesión.",
+                        null
+                )
+        );
     }
 }

@@ -68,10 +68,20 @@ public class StoreService implements IStoreService{
         );
 
         Specification<Store> specification = Specification.allOf(
+                StoreSpecification.byId(storeFilter.getId()),
                 StoreSpecification.byName(storeFilter.getName()),
+                StoreSpecification.byAddress(storeFilter.getAddress()),
                 StoreSpecification.byOwnerId(storeFilter.getOwnerId()),
-                StoreSpecification.byDistanceLatitude(storeFilter.getLatitude(), storeFilter.getLongitude(), storeFilter.getDistance()),
-                StoreSpecification.byDistanceLongitude(storeFilter.getLatitude(), storeFilter.getLongitude(), storeFilter.getDistance())
+                StoreSpecification.byDistanceLatitude(
+                        storeFilter.getLatitude(),
+                        storeFilter.getLongitude(),
+                        storeFilter.getDistance()
+                ),
+                StoreSpecification.byDistanceLongitude(
+                        storeFilter.getLatitude(),
+                        storeFilter.getLongitude(),
+                        storeFilter.getDistance()
+                )
         );
 
         Page<Store> page = storeRepository.findAll(specification, pageRequest);

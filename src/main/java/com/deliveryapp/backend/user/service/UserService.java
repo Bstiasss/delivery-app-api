@@ -70,11 +70,12 @@ public class UserService implements IUserService {
 
         Specification<User> specification = Specification.allOf(
                 UserSpecification.byId(userFilter.getId())
-                        .and(UserSpecification.byName(userFilter.getName())
-                                .and(UserSpecification.byLastName(userFilter.getLastName())
-                                        .and(UserSpecification.byEmail(userFilter.getEmail())
-                                                .and(UserSpecification.byRole(userFilter.getRole()))))
-                        ));
+                        .and(UserSpecification.byName(userFilter.getName()))
+                        .and(UserSpecification.byLastName(userFilter.getLastName()))
+                        .and(UserSpecification.byEmail(userFilter.getEmail()))
+                        .and(UserSpecification.byRole(userFilter.getRole()))
+                        .and(UserSpecification.byEmailVerified(userFilter.getEmailVerified()))
+        );
 
         Page<User> page = userRepository.findAll(specification, pageRequest);
 

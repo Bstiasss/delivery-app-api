@@ -14,5 +14,5 @@ public class UserFilter {
     private String lastName;
     private String email;
     private String role;
-    private boolean emailVerified;
+    private Boolean emailVerified;
 }

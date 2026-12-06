@@ -68,13 +68,29 @@ public class ProductService implements IProductService {
         );
 
         Specification<Product> specification = Specification.allOf(
-                ProductSpecification.byName(productFilter.getName())
-                        .and(ProductSpecification.byDescription(productFilter.getDescription())
-                                .and(ProductSpecification.byStatus(productFilter.getStatus())
-                                        .and(ProductSpecification.byStoreId(productFilter.getStoreId())
-                                                .and(ProductSpecification.byPrice(productFilter.getPriceMin(), productFilter.getPriceMax())
-                                                        .and(ProductSpecification.byDistanceLatitude(productFilter.getLatitude(), productFilter.getLongitude(), productFilter.getDistance())
-                                                                .and(ProductSpecification.byDistanceLongitude(productFilter.getLatitude(), productFilter.getLongitude(), productFilter.getDistance())))))))
+                ProductSpecification.byId(productFilter.getId()),
+                ProductSpecification.byName(productFilter.getName()),
+                ProductSpecification.byDescription(productFilter.getDescription()),
+                ProductSpecification.byStatus(productFilter.getStatus()),
+                ProductSpecification.byStoreId(productFilter.getStoreId()),
+                ProductSpecification.byPrice(
+                        productFilter.getPriceMin(),
+                        productFilter.getPriceMax()
+                ),
+                ProductSpecification.byStock(
+                        productFilter.getStockMin(),
+                        productFilter.getStockMax()
+                ),
+                ProductSpecification.byDistanceLatitude(
+                        productFilter.getLatitude(),
+                        productFilter.getLongitude(),
+                        productFilter.getDistance()
+                ),
+                ProductSpecification.byDistanceLongitude(
+                        productFilter.getLatitude(),
+                        productFilter.getLongitude(),
+                        productFilter.getDistance()
+                )
         );
 
         Page<Product> page = productRepository.findAll(specification, pageRequest);

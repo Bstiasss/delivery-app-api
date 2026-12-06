@@ -50,6 +50,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/stores/**").hasAnyRole("ADMINISTRATOR", "MERCHANT")
 
                         .requestMatchers(HttpMethod.GET, "/api/v1/payments/status").hasRole("ADMINISTRATOR")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/payments/checkout/*").hasRole("CONSUMER")
 
                         .requestMatchers(HttpMethod.GET, "/api/v1/orders/my-orders").hasAnyRole("CONSUMER", "RIDER")
                         .requestMatchers(HttpMethod.GET, "/api/v1/orders").hasAnyRole("ADMINISTRATOR")

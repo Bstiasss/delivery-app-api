@@ -1,71 +1,130 @@
 package com.deliveryapp.backend.payment.service;
 
+import com.deliveryapp.backend.order.model.Order;
+import com.deliveryapp.backend.order.model.OrderItem;
 import com.deliveryapp.backend.payment.dto.MercadoPagoStatusDTO;
-import tools.jackson.databind.JsonNode;
+import com.deliveryapp.backend.payment.dto.PreferenceResponseDTO;
+import com.deliveryapp.backend.payment.exception.PaymentException;
+import com.mercadopago.MercadoPagoConfig;
+import com.mercadopago.client.preference.PreferenceBackUrlsRequest;
+import com.mercadopago.client.preference.PreferenceClient;
+import com.mercadopago.client.preference.PreferenceItemRequest;
+import com.mercadopago.client.preference.PreferenceRequest;
+import com.mercadopago.client.user.UserClient;
+import com.mercadopago.exceptions.MPApiException;
+import com.mercadopago.exceptions.MPException;
+import com.mercadopago.resources.preference.Preference;
+import com.mercadopago.resources.user.User;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestClientResponseException;
+
+import java.util.List;
 
 @Service
 @Slf4j
 public class MercadoPagoService {
 
-    private static final String API_URL = "https://api.mercadopago.com";
+    private static final String CURRENCY = "ARS";
+    private static final String FRONTEND_URL = "http://localhost:4200";
 
     private final String accessToken;
-    private final RestClient restClient;
+    private final UserClient userClient;
+    private final PreferenceClient preferenceClient;
 
     public MercadoPagoService(@Value("${mercadopago.access-token:}") String accessToken) {
         this.accessToken = accessToken == null ? "" : accessToken.trim();
-        this.restClient = RestClient.builder()
-                .baseUrl(API_URL)
-                .build();
+
+        if (!this.accessToken.isBlank()) {
+            MercadoPagoConfig.setAccessToken(this.accessToken);
+        }
+
+        this.userClient = new UserClient();
+        this.preferenceClient = new PreferenceClient();
     }
 
     public MercadoPagoStatusDTO checkConnection() {
         if (accessToken.isBlank()) {
             log.warn("Mercado Pago access token is not configured");
-            return MercadoPagoStatusDTO.builder()
-                    .connected(false)
-                    .message("MERCADOPAGO_ACCESS_TOKEN no esta configurado")
-                    .build();
+            return disconnected("MERCADOPAGO_ACCESS_TOKEN no esta configurado");
         }
 
         try {
-            JsonNode user = restClient.get()
-                    .uri("/users/me")
-                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
-                    .retrieve()
-                    .body(JsonNode.class);
-
-            if (user == null) {
-                return MercadoPagoStatusDTO.builder()
-                        .connected(false)
-                        .message("Mercado Pago no devolvio datos de la cuenta")
-                        .build();
-            }
+            User user = userClient.get();
 
             return MercadoPagoStatusDTO.builder()
                     .connected(true)
-                    .userId(user.hasNonNull("id") ? user.get("id").asLong() : null)
-                    .email(user.path("email").asText(null))
+                    .userId(user.getId())
+                    .email(user.getEmail())
                     .build();
-        } catch (RestClientResponseException ex) {
+        } catch (MPApiException ex) {
             log.warn("Mercado Pago rejected the connection check: {}", ex.getStatusCode());
-            return MercadoPagoStatusDTO.builder()
-                    .connected(false)
-                    .message("Mercado Pago rechazo las credenciales (" + ex.getStatusCode().value() + ")")
-                    .build();
-        } catch (RestClientException ex) {
+            return disconnected("Mercado Pago rechazo las credenciales (" + ex.getStatusCode() + ")");
+        } catch (MPException ex) {
             log.error("Could not reach Mercado Pago", ex);
-            return MercadoPagoStatusDTO.builder()
-                    .connected(false)
-                    .message("No se pudo conectar con Mercado Pago")
-                    .build();
+            return disconnected("No se pudo conectar con Mercado Pago");
         }
+    }
+
+    public PreferenceResponseDTO createPreference(Order order) {
+        if (accessToken.isBlank()) {
+            throw new PaymentException("MERCADOPAGO_ACCESS_TOKEN no esta configurado");
+        }
+
+        PreferenceRequest request = PreferenceRequest.builder()
+                .items(toPreferenceItems(order))
+                .externalReference(order.getId().toString())
+                .backUrls(backUrlsFor(order))
+                .build();
+
+        try {
+            Preference preference = preferenceClient.create(request);
+
+            return PreferenceResponseDTO.builder()
+                    .initPoint(preference.getInitPoint())
+                    .sandboxInitPoint(preference.getSandboxInitPoint())
+                    .build();
+        } catch (MPApiException ex) {
+            log.warn("Mercado Pago rejected the preference creation: {}", ex.getStatusCode());
+            throw new PaymentException(
+                    "Mercado Pago rechazo la creacion de la preferencia (" + ex.getStatusCode() + ")"
+            );
+        } catch (MPException ex) {
+            log.error("Could not reach Mercado Pago", ex);
+            throw new PaymentException("No se pudo conectar con Mercado Pago");
+        }
+    }
+
+    private List<PreferenceItemRequest> toPreferenceItems(Order order) {
+        return order.getItems()
+                .stream()
+                .map(this::toPreferenceItem)
+                .toList();
+    }
+
+    private PreferenceItemRequest toPreferenceItem(OrderItem item) {
+        return PreferenceItemRequest.builder()
+                .title(item.getProduct().getName())
+                .quantity(item.getQuantity())
+                .unitPrice(item.getUnitPrice())
+                .currencyId(CURRENCY)
+                .build();
+    }
+
+    private PreferenceBackUrlsRequest backUrlsFor(Order order) {
+        String url = FRONTEND_URL + "/orders/" + order.getId();
+
+        return PreferenceBackUrlsRequest.builder()
+                .success(url)
+                .failure(url)
+                .pending(url)
+                .build();
+    }
+
+    private MercadoPagoStatusDTO disconnected(String message) {
+        return MercadoPagoStatusDTO.builder()
+                .connected(false)
+                .message(message)
+                .build();
     }
 }

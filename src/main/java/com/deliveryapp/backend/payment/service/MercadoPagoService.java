@@ -58,7 +58,8 @@ public class MercadoPagoService {
                     .email(user.getEmail())
                     .build();
         } catch (MPApiException ex) {
-            log.warn("Mercado Pago rejected the connection check: {}", ex.getStatusCode());
+            log.warn("Mercado Pago rejected the connection check: {} - {}",
+                    ex.getStatusCode(), apiResponseContent(ex));
             return disconnected("Mercado Pago rechazo las credenciales (" + ex.getStatusCode() + ")");
         } catch (MPException ex) {
             log.error("Could not reach Mercado Pago", ex);
@@ -85,7 +86,8 @@ public class MercadoPagoService {
                     .sandboxInitPoint(preference.getSandboxInitPoint())
                     .build();
         } catch (MPApiException ex) {
-            log.warn("Mercado Pago rejected the preference creation: {}", ex.getStatusCode());
+            log.warn("Mercado Pago rejected the preference creation: {} - {}",
+                    ex.getStatusCode(), apiResponseContent(ex));
             throw new PaymentException(
                     "Mercado Pago rechazo la creacion de la preferencia (" + ex.getStatusCode() + ")"
             );
@@ -93,6 +95,10 @@ public class MercadoPagoService {
             log.error("Could not reach Mercado Pago", ex);
             throw new PaymentException("No se pudo conectar con Mercado Pago");
         }
+    }
+
+    private String apiResponseContent(MPApiException ex) {
+        return ex.getApiResponse() == null ? ex.getMessage() : ex.getApiResponse().getContent();
     }
 
     private List<PreferenceItemRequest> toPreferenceItems(Order order) {

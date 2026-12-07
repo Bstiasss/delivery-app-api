@@ -5,12 +5,15 @@ import com.deliveryapp.backend.order.dto.OrderItemResponseDTO;
 import com.deliveryapp.backend.order.dto.OrderResponseDTO;
 import com.deliveryapp.backend.order.enums.EOrderStatus;
 import com.deliveryapp.backend.order.model.Order;
+import com.deliveryapp.backend.order.model.OrderHistory;
+import com.deliveryapp.backend.order.model.OrderHistoryItem;
 import com.deliveryapp.backend.order.model.OrderItem;
 import com.deliveryapp.backend.store.model.Store;
 import com.deliveryapp.backend.user.model.User;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Objects;
 
 public class OrderMapper {
 
@@ -61,7 +64,63 @@ public class OrderMapper {
                                 : null
                 )
                 .storeAddress(order.getStore().getAddress())
-                .customerAddress(order.getCustomerAddress())
+                .lastUpdate(order.getLastUpdate())
+                .build();
+    }
+
+    public static OrderResponseDTO toHistoryResponse(OrderHistory history) {
+
+        List<OrderHistoryItem> historyItems = history.getItems() != null
+                ? history.getItems()
+                : List.of();
+
+        List<OrderItemResponseDTO> items = historyItems.stream()
+                .map(item -> OrderItemResponseDTO.builder()
+                        .productId(item.productId())
+                        .productName(item.productName())
+                        .quantity(item.quantity())
+                        .unitPrice(item.price())
+                        .subtotal(
+                                item.price().multiply(
+                                        BigDecimal.valueOf(item.quantity())
+                                )
+                        )
+                        .build())
+                .toList();
+
+        List<Long> products = historyItems.stream()
+                .map(OrderHistoryItem::productId)
+                .filter(Objects::nonNull)
+                .toList();
+
+        return OrderResponseDTO.builder()
+                .id(history.getOriginalOrderId())
+                .riderId(history.getRiderId())
+                .storeId(history.getStoreId())
+                .consumerId(history.getConsumerId())
+                .products(products)
+                .items(items)
+                .customerAddress(history.getCustomerAddress())
+                .customerLatitude(history.getCustomerLatitude())
+                .customerLongitude(history.getCustomerLongitude())
+                .latitude(history.getStoreLatitude())
+                .longitude(history.getStoreLongitude())
+                .total(history.getTotal())
+                .status(history.getStatus())
+                .paymentType(history.getPaymentType())
+                .storeName(history.getStoreName())
+                .consumerName(
+                        history.getConsumerName() + " " +
+                                history.getConsumerLastName()
+                )
+                .riderName(
+                        history.getRiderName() != null
+                                ? history.getRiderName() + " " +
+                                history.getRiderLastName()
+                                : null
+                )
+                .storeAddress(history.getStoreAddress())
+                .lastUpdate(history.getLastUpdate())
                 .build();
     }
 

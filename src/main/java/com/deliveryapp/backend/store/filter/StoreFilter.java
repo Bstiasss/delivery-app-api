@@ -10,7 +10,9 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @NoArgsConstructor
 public class StoreFilter {
+    private Long id;
     private String name;
+    private String address;
     private BigDecimal latitude;
     private BigDecimal longitude;
     private Integer distance;

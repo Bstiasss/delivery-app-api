@@ -64,5 +64,19 @@ public class StoreSpecification {
             return criteriaBuilder.equal(root.get("owner").get("id"), ownerId);
         };
     }
- 
+
+    public static Specification<Store> byId(Long id) {
+        return (root, query, cb) ->
+                id == null ? null : cb.equal(root.get("id"), id);
+    }
+
+    public static Specification<Store> byAddress(String address) {
+        return (root, query, cb) ->
+                address == null
+                        ? null
+                        : cb.like(
+                        cb.lower(root.get("address")),
+                        "%" + address.trim().toLowerCase() + "%"
+                );
+    }
 }

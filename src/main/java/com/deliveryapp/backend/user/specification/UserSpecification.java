@@ -69,4 +69,11 @@ public class UserSpecification {
             return null;
         };
     }
+
+    public static Specification<User> byEmailVerified(Boolean emailVerified) {
+
+        return (root, query, cb) -> emailVerified == null
+                ? null
+                : cb.equal(root.get("emailVerified"), emailVerified);
+    }
 }

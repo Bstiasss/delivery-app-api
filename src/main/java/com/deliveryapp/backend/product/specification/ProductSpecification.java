@@ -82,5 +82,29 @@ public class ProductSpecification {
         };
     }
 
+    public static Specification<Product> byId(Long id) {
+        return (root, query, cb) ->
+                id == null ? null : cb.equal(root.get("id"), id);
+    }
+
+    public static Specification<Product> byStock(Integer stockMin, Integer stockMax) {
+
+        return (root, query, cb) -> {
+
+            if (stockMin == null && stockMax == null) {
+                return null;
+            }
+
+            if (stockMin == null) {
+                return cb.lessThanOrEqualTo(root.get("stock"), stockMax);
+            }
+
+            if (stockMax == null) {
+                return cb.greaterThanOrEqualTo(root.get("stock"), stockMin);
+            }
+
+            return cb.between(root.get("stock"), stockMin, stockMax);
+        };
+    }
 }
 

@@ -1,7 +1,20 @@
 package com.deliveryapp.backend.order.service;
 
+import com.deliveryapp.backend.order.model.Order;
 import com.deliveryapp.backend.order.model.OrderHistory;
 
+import java.util.List;
+import java.util.Optional;
+
 public interface IOrderHistoryService {
-    void saveOrderHistory(OrderHistory orderHistory);
+
+    OrderHistory archiveOrder(Order order);
+
+    Optional<OrderHistory> findByOriginalOrderId(Long originalOrderId);
+
+    List<OrderHistory> findByConsumerId(Long consumerId);
+
+    List<OrderHistory> findByRiderId(Long riderId);
+
+    List<OrderHistory> findByStoreId(Long storeId);
 }

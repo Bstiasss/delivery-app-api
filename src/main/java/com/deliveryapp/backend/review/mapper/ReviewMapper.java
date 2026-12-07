@@ -5,6 +5,7 @@ import com.deliveryapp.backend.order.model.OrderHistoryItem;
 import com.deliveryapp.backend.review.dto.CreateReviewRequestDTO;
 import com.deliveryapp.backend.review.dto.ReviewResponseDTO;
 import com.deliveryapp.backend.review.model.Review;
+import com.deliveryapp.backend.order.model.OrderHistory;
 
 import java.util.List;
 
@@ -13,6 +14,7 @@ public class ReviewMapper {
     public static Review toEntity(CreateReviewRequestDTO dto, Order order) {
         List<OrderHistoryItem> snapshotItems = order.getItems().stream()
                 .map(item -> new OrderHistoryItem(
+                        item.getId(),
                         item.getProduct().getName(),
                         item.getUnitPrice(),
                         item.getQuantity()
@@ -45,6 +47,29 @@ public class ReviewMapper {
                 .comment(review.getComment())
                 .items(review.getItems())
                 .createdAt(review.getCreatedAt())
+                .build();
+    }
+
+    public static Review toEntity(
+            CreateReviewRequestDTO dto,
+            OrderHistory history
+    ) {
+
+        String consumerFullName =
+                history.getConsumerName() + " " +
+                        history.getConsumerLastName();
+
+        return Review.builder()
+                .orderId(history.getOriginalOrderId())
+                .storeId(history.getStoreId())
+                .storeName(history.getStoreName())
+                .consumerId(history.getConsumerId())
+                .consumerName(consumerFullName.trim())
+                .rating(dto.getRating())
+                .comment(dto.getComment() != null
+                        ? dto.getComment().trim()
+                        : null)
+                .items(history.getItems())
                 .build();
     }
 }

@@ -3,19 +3,21 @@ package com.deliveryapp.backend.user.controller;
 import com.deliveryapp.backend.common.pagination.PaginationQuery;
 import com.deliveryapp.backend.common.pagination.PaginationResult;
 import com.deliveryapp.backend.common.services.AuthFacadeService;
-import com.deliveryapp.backend.user.dto.UserRequestDTO;
-import com.deliveryapp.backend.user.dto.UserResponseDTO;
-import com.deliveryapp.backend.user.dto.UserUpdateRequestDTO;
+import com.deliveryapp.backend.user.dto.*;
 import com.deliveryapp.backend.user.exception.UserNotFoundException;
 import com.deliveryapp.backend.user.filter.UserFilter;
+import com.deliveryapp.backend.user.service.IDeliveryAddressService;
 import com.deliveryapp.backend.user.service.IUserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/users")
@@ -25,6 +27,7 @@ public class UserController {
     private final IUserService userService;
     private final PasswordEncoder passwordEncoder;
     private final AuthFacadeService authFacadeService;
+    private final IDeliveryAddressService deliveryAddressService;
 
     @GetMapping
     public ResponseEntity<PaginationResult<UserResponseDTO>> findAllUsers(
@@ -113,5 +116,41 @@ public class UserController {
         log.info("Deleted own user profile for user id {}", id);
         return ResponseEntity.noContent().build();
     }
+
+    @GetMapping("/me/delivery-address")
+    public ResponseEntity<List<DeliveryAddressResponseDTO>> findMyDeliveryAddresses() {
+        log.info("Getting all my delivery addresses");
+
+        return ResponseEntity
+                .status(HttpStatusCode.valueOf(200))
+                .body(deliveryAddressService.findAllMyDeliveryAddresses());
+    }
+
+    @PostMapping("/me/delivery-address")
+    public ResponseEntity<DeliveryAddressResponseDTO> createDeliveryAddress(@Valid @RequestBody DeliveryAddressRequestDTO deliveryAddressRequestDTO ) {
+        log.info("Creating new delivery address");
+        DeliveryAddressResponseDTO deliveryAddressResponseDTO = deliveryAddressService.save(deliveryAddressRequestDTO);
+        return ResponseEntity
+                .status(HttpStatusCode.valueOf(201))
+                .body(deliveryAddressResponseDTO);
+    }
+
+    @PatchMapping("/me/delivery-address/{id}")
+    public ResponseEntity<DeliveryAddressResponseDTO> updateDeliveryAddressAsDefault(@PathVariable Long id){
+        log.info("Setting delivery address with id {} as default", id);
+        return ResponseEntity
+                .status(HttpStatusCode.valueOf(200))
+                .body(deliveryAddressService.setAsDefaultDeliveryAddress(id));
+    }
+
+    @DeleteMapping("/me/delivery-address/{id}")
+    public ResponseEntity<Void> deleteDeliveryAddress(@PathVariable Long id) {
+
+        log.info("Deleting delivery address with id {}", id);
+        deliveryAddressService.deleteById(id);
+        log.info("Deleted delivery address with id {}", id);
+        return ResponseEntity.noContent().build();
+    }
+
 
 }

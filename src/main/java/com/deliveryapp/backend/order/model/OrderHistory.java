@@ -51,7 +51,7 @@ public class OrderHistory {
     @Column(name = "consumer_email", nullable = false, length = 100)
     private String consumerEmail;
 
-    @Column(name = "customer_address", nullable = false, length = 50)
+    @Column(name = "customer_address", nullable = false, length = 200)
     private String customerAddress;
 
     @Column(name = "customer_latitude", nullable = false, precision = 10, scale = 7)

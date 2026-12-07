@@ -28,6 +28,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.deliveryapp.backend.order.model.OrderHistory;
+import com.deliveryapp.backend.order.service.OrderHistoryService;
 
 @Service
 @RequiredArgsConstructor
@@ -36,32 +38,74 @@ public class ReviewService implements IReviewService {
     private final ReviewRepository reviewRepository;
     private final OrderRepository orderRepository;
     private final AuthFacadeService authFacadeService;
+    private final OrderHistoryService orderHistoryService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public ReviewResponseDTO create(CreateReviewRequestDTO dto) {
+
         User currentUser = authFacadeService.getCurrentUser();
 
         if (!authFacadeService.isRole(ERole.ROLE_CONSUMER)) {
-            throw new UserNotAuthorizedException("Solo los consumidores pueden crear reseñas");
+            throw new UserNotAuthorizedException(
+                    "Solo los consumidores pueden crear reseñas"
+            );
         }
 
-        Order order = orderRepository.findById(dto.getOrderId())
-                .orElseThrow(() -> new OrderNotFoundException(dto.getOrderId()));
+        Long orderId = dto.getOrderId();
 
-        if (order.getConsumer() == null || !order.getConsumer().getId().equals(currentUser.getId())) {
-            throw new UserNotAuthorizedException("No podés reseñar un pedido que no te pertenece");
+        Order order = orderRepository.findById(orderId).orElse(null);
+
+        if (order != null) {
+
+            if (order.getConsumer() == null ||
+                    !order.getConsumer().getId().equals(currentUser.getId())) {
+                throw new UserNotAuthorizedException(
+                        "No podés reseñar un pedido que no te pertenece"
+                );
+            }
+
+            if (order.getStatus() != EOrderStatus.COMPLETED) {
+                throw new InvalidOrderStatusException(
+                        "Solo se pueden reseñar pedidos completados"
+                );
+            }
+
+            if (reviewRepository.existsByOrderId(orderId)) {
+                throw new ReviewAlreadyExistsException(orderId);
+            }
+
+            Review saved = reviewRepository.save(
+                    ReviewMapper.toEntity(dto, order)
+            );
+
+            return ReviewMapper.toResponse(saved);
         }
 
-        if (order.getStatus() != EOrderStatus.COMPLETED) {
-            throw new InvalidOrderStatusException("Solo se pueden reseñar pedidos completados");
+        OrderHistory history = orderHistoryService
+                .findByOriginalOrderId(orderId)
+                .orElseThrow(() -> new OrderNotFoundException(orderId));
+
+        if (!history.getConsumerId().equals(currentUser.getId())) {
+            throw new UserNotAuthorizedException(
+                    "No podés reseñar un pedido que no te pertenece"
+            );
         }
 
-        if (reviewRepository.existsByOrderId(order.getId())) {
-            throw new ReviewAlreadyExistsException(order.getId());
+        if (history.getStatus() != EOrderStatus.COMPLETED) {
+            throw new InvalidOrderStatusException(
+                    "Solo se pueden reseñar pedidos completados"
+            );
         }
 
-        Review saved = reviewRepository.save(ReviewMapper.toEntity(dto, order));
+        if (reviewRepository.existsByOrderId(orderId)) {
+            throw new ReviewAlreadyExistsException(orderId);
+        }
+
+        Review saved = reviewRepository.save(
+                ReviewMapper.toEntity(dto, history)
+        );
+
         return ReviewMapper.toResponse(saved);
     }
 

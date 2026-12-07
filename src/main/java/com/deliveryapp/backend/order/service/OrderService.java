@@ -45,6 +45,12 @@ import com.deliveryapp.backend.order.dto.OrderItemRequestDTO;
 import com.deliveryapp.backend.order.model.OrderItem;
 import java.util.HashSet;
 import java.util.Set;
+import com.deliveryapp.backend.order.model.OrderHistory;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import java.time.LocalDateTime;
+
+import java.util.Comparator;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -256,22 +262,48 @@ public class OrderService implements IOrderService {
     @Transactional(readOnly = true)
     public Optional<OrderResponseDTO> findById(Long id) {
 
-        Order order = orderRepository.findById(id)
+        User currentUser = authFacadeService.getCurrentUser();
+
+        Optional<Order> activeOrder = orderRepository.findById(id);
+
+        if (activeOrder.isPresent()) {
+
+            Order order = activeOrder.get();
+
+            boolean isRider = currentUser.equals(order.getRider());
+            boolean isConsumer = currentUser.equals(order.getConsumer());
+            boolean isStoreOwner = currentUser.equals(order.getStore().getOwner());
+            boolean isAdmin = currentUser.getRole().equals(ERole.ROLE_ADMINISTRATOR);
+
+            if (!isRider && !isConsumer && !isStoreOwner && !isAdmin) {
+                throw new OrderNotFoundException(id);
+            }
+
+            OrderResponseDTO dto = OrderMapper.toResponse(order);
+            dto.setReviewed(reviewRepository.existsByOrderId(order.getId()));
+
+            return Optional.of(dto);
+        }
+
+        OrderHistory history = orderHistoryService.findByOriginalOrderId(id)
                 .orElseThrow(() -> new OrderNotFoundException(id));
 
-        var currentUser = authFacadeService.getCurrentUser();
+        boolean isConsumer = currentUser.getId().equals(history.getConsumerId());
 
-        boolean isRider = currentUser.equals(order.getRider());
-        boolean isConsumer = currentUser.equals(order.getConsumer());
-        boolean isStoreOwner = currentUser.equals(order.getStore().getOwner());
+        boolean isRider = history.getRiderId() != null &&
+                currentUser.getId().equals(history.getRiderId());
+
+        boolean isMerchant = currentUser.getId().equals(history.getMerchantId());
+
         boolean isAdmin = currentUser.getRole().equals(ERole.ROLE_ADMINISTRATOR);
 
-        if (!isRider && !isConsumer && !isStoreOwner && !isAdmin) {
+        if (!isConsumer && !isRider && !isMerchant && !isAdmin) {
             throw new OrderNotFoundException(id);
         }
 
-        OrderResponseDTO dto = OrderMapper.toResponse(order);
-        dto.setReviewed(reviewRepository.existsByOrderId(order.getId()));
+        OrderResponseDTO dto = OrderMapper.toHistoryResponse(history);
+        dto.setReviewed(reviewRepository.existsByOrderId(history.getOriginalOrderId()));
+
         return Optional.of(dto);
     }
 
@@ -339,56 +371,70 @@ public class OrderService implements IOrderService {
     ) {
 
         Order order = orderRepository.findById(id)
-                .orElseThrow(() ->
-                        new OrderNotFoundException(id)
-                );
+                .orElseThrow(() -> new OrderNotFoundException(id));
 
         User currentUser = authFacadeService.getCurrentUser();
 
         if (!order.getStore().getOwner().equals(currentUser)) {
-
             throw new StoreNotFoundException(currentUser.getId());
         }
 
         EOrderStatus currentStatus = order.getStatus();
         EOrderStatus newStatus = dto.getStatus();
 
-        if ((currentStatus == EOrderStatus.PENDING && (newStatus == EOrderStatus.CONFIRMED || newStatus == EOrderStatus.CANCELLED))
-                || (currentStatus == EOrderStatus.CONFIRMED_ASSIGNED && newStatus == EOrderStatus.DISPATCHED)) {
+        if ((currentStatus == EOrderStatus.PENDING &&
+                (newStatus == EOrderStatus.CONFIRMED ||
+                        newStatus == EOrderStatus.CANCELLED))
+                ||
+                (currentStatus == EOrderStatus.CONFIRMED_ASSIGNED &&
+                        newStatus == EOrderStatus.DISPATCHED)) {
 
             if (newStatus == EOrderStatus.CANCELLED) {
+
                 for (OrderItem item : order.getItems()) {
+
                     Product product = item.getProduct();
+
                     product.setStock(product.getStock() + item.getQuantity());
-                    if (product.getStock() > 0 && product.getStatus() == EProductStatus.UNAVAILABLE) {
+
+                    if (product.getStock() > 0 &&
+                            product.getStatus() == EProductStatus.UNAVAILABLE) {
                         product.setStatus(EProductStatus.AVAILABLE);
                     }
+
                     productRepository.save(product);
                 }
             }
+
             order.setStatus(newStatus);
+            order.setLastUpdate(LocalDateTime.now());
+
+            if (newStatus == EOrderStatus.CANCELLED) {
+                return archiveAndDelete(order);
+            }
 
             Order updatedOrder = orderRepository.save(order);
 
             return OrderMapper.toResponse(updatedOrder);
+
         } else {
-            throw new InvalidOrderStatusException(
-                    "Operación inválida"
-            );
+
+            throw new InvalidOrderStatusException("Operación inválida");
         }
     }
 
     @Override
+    @Transactional
     public OrderResponseDTO updateRiderOrderStatus(
             Long id,
-            UpdateOrderStatusRequestDTO dto) {
+            UpdateOrderStatusRequestDTO dto
+    ) {
 
         Order order = orderRepository.findById(id)
-                .orElseThrow(() ->
-                        new OrderNotFoundException(id)
-                );
+                .orElseThrow(() -> new OrderNotFoundException(id));
 
         User currentUser = authFacadeService.getCurrentUser();
+
         if (!currentUser.getRole().equals(ERole.ROLE_RIDER)) {
             throw new UserNotAuthorizedException("Operación prohibida");
         }
@@ -396,61 +442,28 @@ public class OrderService implements IOrderService {
         EOrderStatus currentStatus = order.getStatus();
         EOrderStatus newStatus = dto.getStatus();
 
-        if ((currentStatus == EOrderStatus.CONFIRMED && newStatus == EOrderStatus.CONFIRMED_ASSIGNED)
-                || (currentStatus == EOrderStatus.DISPATCHED && newStatus == EOrderStatus.COMPLETED)) {
+        if ((currentStatus == EOrderStatus.CONFIRMED &&
+                newStatus == EOrderStatus.CONFIRMED_ASSIGNED)
+                ||
+                (currentStatus == EOrderStatus.DISPATCHED &&
+                        newStatus == EOrderStatus.COMPLETED)) {
 
             order.setStatus(newStatus);
-            order.setRider(authFacadeService.getCurrentUser());
-            Order updatedOrder = orderRepository.save(order);
+            order.setLastUpdate(LocalDateTime.now());
+            order.setRider(currentUser);
 
-            if (newStatus == EOrderStatus.COMPLETED){
-               OrderHistory orderHistory = new OrderHistory();
-               orderHistory.setRiderId(updatedOrder.getRider().getId());
-               orderHistory.setRiderName(updatedOrder.getRider().getName());
-               orderHistory.setRiderLastName(updatedOrder.getRider().getLastName());
-               orderHistory.setRiderEmail(updatedOrder.getRider().getEmail());
-               orderHistory.setConsumerId(updatedOrder.getConsumer().getId());
-               orderHistory.setConsumerName(updatedOrder.getConsumer().getName());
-               orderHistory.setConsumerLastName(updatedOrder.getConsumer().getLastName());
-               orderHistory.setConsumerEmail(updatedOrder.getConsumer().getEmail());
-               orderHistory.setCustomerAddress(updatedOrder.getCustomerAddress());
-               orderHistory.setCustomerLatitude(updatedOrder.getCustomerLatitude());
-               orderHistory.setCustomerLongitude(updatedOrder.getCustomerLongitude());
-               orderHistory.setMerchantId(updatedOrder.getStore().getOwner().getId());
-               orderHistory.setMerchantName(updatedOrder.getStore().getOwner().getName());
-               orderHistory.setMerchantLastName(updatedOrder.getStore().getOwner().getLastName());
-               orderHistory.setMerchantEmail(updatedOrder.getStore().getOwner().getEmail());
-               orderHistory.setStoreId(updatedOrder.getStore().getId());
-               orderHistory.setStoreName(updatedOrder.getStore().getName());
-               orderHistory.setStoreAddress(updatedOrder.getStore().getAddress());
-               orderHistory.setStoreLatitude(updatedOrder.getStore().getLatitude());
-               orderHistory.setStoreLongitude(updatedOrder.getStore().getLongitude());
-               List<OrderHistoryItem> listOrderHistoryItems = new ArrayList<>();
-               for (OrderItem item : updatedOrder.getItems()) {
-                   listOrderHistoryItems.add(new OrderHistoryItem(
-                           item.getProduct().getName(),
-                           item.getUnitPrice(),
-                           item.getQuantity()
-                   ));
-               }
-               orderHistory.setItems(listOrderHistoryItems);
-               orderHistory.setTotal(updatedOrder.getTotal());
-               orderHistory.setPaymentType(updatedOrder.getPaymentType());
-               orderHistory.setStatus(updatedOrder.getStatus());
-
-               orderHistoryService.saveOrderHistory(orderHistory);
-
+            if (newStatus == EOrderStatus.COMPLETED) {
+                return archiveAndDelete(order);
             }
 
-
+            Order updatedOrder = orderRepository.save(order);
 
             return OrderMapper.toResponse(updatedOrder);
-        } else {
-            throw new InvalidOrderStatusException(
-                    "Operación inválida"
-            );
-        }
 
+        } else {
+
+            throw new InvalidOrderStatusException("Operación inválida");
+        }
     }
 
     @Override
@@ -474,14 +487,22 @@ public class OrderService implements IOrderService {
     }
 
     @Override
+    @Transactional
     public void deleteById(Long id) {
 
-        orderRepository.findById(id)
-                .orElseThrow(
-                        () -> new OrderNotFoundException(id)
-                );
+        Order order = orderRepository.findById(id)
+                .orElseThrow(() -> new OrderNotFoundException(id));
 
-        orderRepository.deleteById(id);
+        if (order.getStatus() != EOrderStatus.COMPLETED &&
+                order.getStatus() != EOrderStatus.CANCELLED) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "No se puede eliminar un pedido que todavía no finalizó"
+            );
+        }
+
+        archiveAndDelete(order);
     }
 
     @Override
@@ -534,30 +555,66 @@ public class OrderService implements IOrderService {
     @Override
     @Transactional(readOnly = true)
     public List<OrderResponseDTO> findMyOrders() {
-        if (authFacadeService.getCurrentUser().getRole().equals(ERole.ROLE_CONSUMER)) {
-            Long consumerId = authFacadeService.getCurrentUser().getId();
-            List<Order> orders = orderRepository.findByConsumerIdOrderByIdDesc(consumerId);
 
-            List<Long> orderIds = orders.stream().map(Order::getId).toList();
+        User currentUser = authFacadeService.getCurrentUser();
 
-            Set<Long> reviewedIds = orderIds.isEmpty()
-                    ? Set.of()
-                    : new HashSet<>(reviewRepository.findReviewedOrderIds(orderIds));
+        List<OrderResponseDTO> result = new ArrayList<>();
 
-            return orders.stream()
-                    .map(order -> {
-                        OrderResponseDTO dto = OrderMapper.toResponse(order);
-                        dto.setReviewed(reviewedIds.contains(order.getId()));
-                        return dto;
-                    })
-                    .toList();
-        } else {
-            Long riderId = authFacadeService.getCurrentUser().getId();
-            return orderRepository.findByRiderIdOrderByIdDesc(riderId)
+        if (currentUser.getRole().equals(ERole.ROLE_CONSUMER)) {
+
+            Long consumerId = currentUser.getId();
+
+            orderRepository.findByConsumerId(consumerId)
                     .stream()
                     .map(OrderMapper::toResponse)
-                    .toList();
+                    .forEach(result::add);
+
+            orderHistoryService.findByConsumerId(consumerId)
+                    .stream()
+                    .map(OrderMapper::toHistoryResponse)
+                    .forEach(result::add);
+
+        } else if (currentUser.getRole().equals(ERole.ROLE_RIDER)) {
+
+            Long riderId = currentUser.getId();
+
+            orderRepository.findByRiderId(riderId)
+                    .stream()
+                    .map(OrderMapper::toResponse)
+                    .forEach(result::add);
+
+            orderHistoryService.findByRiderId(riderId)
+                    .stream()
+                    .map(OrderMapper::toHistoryResponse)
+                    .forEach(result::add);
+
+        } else {
+
+            throw new UserNotAuthorizedException(
+                    "No tenés permisos para consultar estos pedidos"
+            );
         }
+
+        List<Long> orderIds = result.stream()
+                .map(OrderResponseDTO::getId)
+                .toList();
+
+        Set<Long> reviewedIds = orderIds.isEmpty()
+                ? Set.of()
+                : new HashSet<>(reviewRepository.findReviewedOrderIds(orderIds));
+
+        result.forEach(order ->
+                order.setReviewed(reviewedIds.contains(order.getId()))
+        );
+
+        result.sort(
+                Comparator.comparing(
+                        OrderResponseDTO::getLastUpdate,
+                        Comparator.nullsLast(Comparator.reverseOrder())
+                )
+        );
+
+        return result;
     }
 
     private List<OrderItem> prepararItems(CreateOrderRequestDTO dto) {
@@ -629,5 +686,16 @@ public class OrderService implements IOrderService {
 
             productRepository.save(product);
         }
+    }
+
+    private OrderResponseDTO archiveAndDelete(Order order) {
+
+        OrderResponseDTO response = OrderMapper.toResponse(order);
+
+        orderHistoryService.archiveOrder(order);
+
+        orderRepository.delete(order);
+
+        return response;
     }
 }

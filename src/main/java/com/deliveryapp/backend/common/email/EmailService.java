@@ -65,4 +65,36 @@ public class EmailService {
 
         mailSender.send(message);
     }
+
+    public void sendAdminDeletionEmail(
+            String recipient,
+            String name,
+            String elementType,
+            String elementName
+    ) {
+
+        SimpleMailMessage message = new SimpleMailMessage();
+
+        message.setFrom(sender);
+        message.setTo(recipient);
+        message.setSubject("Notificación de administración - DeliveryApp");
+
+        message.setText(
+                "Hola " + name + ",\n\n" +
+
+                        "Te informamos que la administración de DeliveryApp " +
+                        "ha eliminado el siguiente elemento asociado a tu cuenta:\n\n" +
+
+                        "Tipo: " + elementType + "\n" +
+                        "Nombre: " + elementName + "\n\n" +
+
+                        "La eliminación se realizó debido a un incumplimiento " +
+                        "de las normas y políticas de uso de la plataforma.\n\n" +
+
+                        "Saludos,\n" +
+                        "Equipo de DeliveryApp"
+        );
+
+        mailSender.send(message);
+    }
 }

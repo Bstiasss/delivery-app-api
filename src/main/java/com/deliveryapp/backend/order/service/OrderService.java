@@ -486,11 +486,49 @@ public class OrderService implements IOrderService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<OrderResponseDTO> findUnassignedOrders() {
-        return orderRepository.findByRiderIsNullAndStatus(EOrderStatus.CONFIRMED)
-                .stream()
-                .map(OrderMapper::toResponse)
-                .toList();
+    public PaginationResult<OrderResponseDTO> findUnassignedOrders(
+            PaginationQuery paginationQuery,
+            String search
+    ) {
+        if (!(paginationQuery.getDirection().equalsIgnoreCase("asc")
+                || paginationQuery.getDirection().equalsIgnoreCase("desc"))) {
+            throw new InvalidParameterSortByException(
+                    "Parametro direction solo acepta valores: asc , desc"
+            );
+        }
+
+        if (!(paginationQuery.getSortBy().equalsIgnoreCase("id")
+                || paginationQuery.getSortBy().equalsIgnoreCase("total")
+                || paginationQuery.getSortBy().equalsIgnoreCase("lastUpdate")
+                || paginationQuery.getSortBy().equalsIgnoreCase("customerAddress"))) {
+            throw new InvalidParameterSortByException(
+                    "Parametro sortBy solo acepta valores: id, total, lastUpdate, customerAddress"
+            );
+        }
+
+        PageRequest pageRequest = PageRequest.of(
+                paginationQuery.getPage(),
+                paginationQuery.getSize(),
+                Sort.by(
+                        Sort.Direction.fromString(paginationQuery.getDirection()),
+                        paginationQuery.getSortBy()
+                )
+        );
+
+        String filtro = (search != null && !search.trim().isEmpty()) ? search.trim() : null;
+
+        Page<Order> page = orderRepository.findUnassignedOrders(filtro, pageRequest);
+
+        return new PaginationResult<>(
+                page.getContent()
+                        .stream()
+                        .map(OrderMapper::toResponse)
+                        .toList(),
+                page.getNumber(),
+                page.getSize(),
+                page.getTotalPages(),
+                page.getTotalElements()
+        );
     }
 
     @Override
@@ -498,7 +536,7 @@ public class OrderService implements IOrderService {
     public List<OrderResponseDTO> findMyOrders() {
         if (authFacadeService.getCurrentUser().getRole().equals(ERole.ROLE_CONSUMER)) {
             Long consumerId = authFacadeService.getCurrentUser().getId();
-            List<Order> orders = orderRepository.findByConsumerId(consumerId);
+            List<Order> orders = orderRepository.findByConsumerIdOrderByIdDesc(consumerId);
 
             List<Long> orderIds = orders.stream().map(Order::getId).toList();
 
@@ -515,7 +553,7 @@ public class OrderService implements IOrderService {
                     .toList();
         } else {
             Long riderId = authFacadeService.getCurrentUser().getId();
-            return orderRepository.findByRiderId(riderId)
+            return orderRepository.findByRiderIdOrderByIdDesc(riderId)
                     .stream()
                     .map(OrderMapper::toResponse)
                     .toList();

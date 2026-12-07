@@ -21,6 +21,12 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.deliveryapp.backend.common.email.AdminDeletionEmailNotifier;
+import com.deliveryapp.backend.order.enums.EOrderStatus;
+import com.deliveryapp.backend.order.repository.OrderRepository;
+import com.deliveryapp.backend.user.model.User;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -30,6 +36,8 @@ import java.util.Optional;
 public class StoreService implements IStoreService{
     private final StoreRepository storeRepository;
     private final AuthFacadeService authFacadeService;
+    private final OrderRepository orderRepository;
+    private final AdminDeletionEmailNotifier deletionEmailNotifier;
 
     @Override
     @Transactional(readOnly = true)
@@ -146,14 +154,47 @@ public class StoreService implements IStoreService{
     public void deleteById(Long id) {
 
         Store existingStore = storeRepository.findById(id)
-                .orElseThrow(
-                        () -> new StoreNotFoundException(id)
-                );
+                .orElseThrow(() -> new StoreNotFoundException(id));
 
-        if(!existingStore.getOwner().equals(authFacadeService.getCurrentUser()) && !authFacadeService.getCurrentUser().getRole().equals(ERole.ROLE_ADMINISTRATOR)){
+        boolean deletedByAdministrator =
+                authFacadeService.isRole(ERole.ROLE_ADMINISTRATOR);
+
+        if (!existingStore.getOwner().equals(authFacadeService.getCurrentUser())
+                && !deletedByAdministrator) {
+
             throw new StoreNotFoundException(id);
         }
 
-        storeRepository.deleteById(id);
+        List<EOrderStatus> terminalStatuses = List.of(
+                EOrderStatus.COMPLETED,
+                EOrderStatus.CANCELLED
+        );
+
+        boolean hasActiveOrders =
+                orderRepository.existsByStoreIdAndStatusNotIn(
+                        id,
+                        terminalStatuses
+                );
+
+        if (hasActiveOrders) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "No se puede eliminar este comercio porque tiene pedidos que todavía no finalizaron"
+            );
+        }
+
+        if (deletedByAdministrator) {
+
+            User owner = existingStore.getOwner();
+
+            deletionEmailNotifier.notifyAfterCommit(
+                    owner.getEmail(),
+                    owner.getName(),
+                    "Comercio",
+                    existingStore.getName()
+            );
+        }
+
+        storeRepository.delete(existingStore);
     }
 }

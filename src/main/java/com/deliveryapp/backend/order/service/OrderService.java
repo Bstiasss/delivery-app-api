@@ -48,6 +48,7 @@ import java.util.Set;
 import com.deliveryapp.backend.order.model.OrderHistory;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import java.time.LocalDateTime;
 
 import java.util.Comparator;
 
@@ -406,6 +407,7 @@ public class OrderService implements IOrderService {
             }
 
             order.setStatus(newStatus);
+            order.setLastUpdate(LocalDateTime.now());
 
             if (newStatus == EOrderStatus.CANCELLED) {
                 return archiveAndDelete(order);
@@ -447,6 +449,7 @@ public class OrderService implements IOrderService {
                         newStatus == EOrderStatus.COMPLETED)) {
 
             order.setStatus(newStatus);
+            order.setLastUpdate(LocalDateTime.now());
             order.setRider(currentUser);
 
             if (newStatus == EOrderStatus.COMPLETED) {

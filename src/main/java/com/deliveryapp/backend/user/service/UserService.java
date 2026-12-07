@@ -20,6 +20,14 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.deliveryapp.backend.common.email.AdminDeletionEmailNotifier;
+import com.deliveryapp.backend.common.services.AuthFacadeService;
+import com.deliveryapp.backend.order.enums.EOrderStatus;
+import com.deliveryapp.backend.order.repository.OrderRepository;
+import com.deliveryapp.backend.user.repository.EmailVerificationTokenRepository;
+import com.deliveryapp.backend.user.repository.PasswordResetTokenRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -29,8 +37,11 @@ import java.util.Optional;
 public class UserService implements IUserService {
     private final UserRepository userRepository;
     private final UserMapper userMapper;
-    // private final AuthFacadeService authFacadeService;
-    //private final PasswordEncoder passwordEncoder;
+    private final AuthFacadeService authFacadeService;
+    private final OrderRepository orderRepository;
+    private final EmailVerificationTokenRepository emailVerificationTokenRepository;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final AdminDeletionEmailNotifier deletionEmailNotifier;
 
     @Transactional(readOnly = true)
     @Override
@@ -138,10 +149,60 @@ public class UserService implements IUserService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void deleteById(Long id) {
-        userRepository.findById(id)
+
+        User existingUser = userRepository.findById(id)
                 .orElseThrow(() -> new UserNotFoundException(id));
-        userRepository.deleteById(id);
+
+        List<EOrderStatus> terminalStatuses = List.of(
+                EOrderStatus.COMPLETED,
+                EOrderStatus.CANCELLED
+        );
+
+        boolean hasActiveOrders =
+                orderRepository.existsByConsumerIdAndStatusNotIn(
+                        id,
+                        terminalStatuses
+                )
+                        ||
+                        orderRepository.existsByRiderIdAndStatusNotIn(
+                                id,
+                                terminalStatuses
+                        )
+                        ||
+                        orderRepository.existsByStore_Owner_IdAndStatusNotIn(
+                                id,
+                                terminalStatuses
+                        );
+
+        if (hasActiveOrders) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "No se puede eliminar esta cuenta porque tiene pedidos que todavía no finalizaron"
+            );
+        }
+
+        boolean deletedByAdministrator =
+                authFacadeService.isRole(ERole.ROLE_ADMINISTRATOR);
+
+        User currentUser = authFacadeService.getCurrentUser();
+
+        emailVerificationTokenRepository.deleteByUser(existingUser);
+        passwordResetTokenRepository.deleteByUser(existingUser);
+
+        if (deletedByAdministrator &&
+                !currentUser.getId().equals(existingUser.getId())) {
+
+            deletionEmailNotifier.notifyAfterCommit(
+                    existingUser.getEmail(),
+                    existingUser.getName(),
+                    "Cuenta de usuario",
+                    existingUser.getName() + " " + existingUser.getLastName()
+            );
+        }
+
+        userRepository.delete(existingUser);
     }
 
     @Override

@@ -20,6 +20,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import com.deliveryapp.backend.order.service.OrderHistoryService;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -34,7 +36,9 @@ public class DataSeeder implements CommandLineRunner {
     private final PasswordEncoder passwordEncoder;
     private final OrderRepository orderRepository;
     private final ReviewRepository reviewRepository;
+    private final OrderHistoryService orderHistoryService;
 
+    @Transactional
     @Override
     public void run(String... args) throws Exception {
 
@@ -774,6 +778,20 @@ public class DataSeeder implements CommandLineRunner {
                             .build()
             );
 
+            List<Order> terminalOrders = orderRepository.findAll()
+                    .stream()
+                    .filter(order ->
+                            order.getStatus() == EOrderStatus.COMPLETED ||
+                                    order.getStatus() == EOrderStatus.CANCELLED
+                    )
+                    .toList();
+
+            for (Order order : terminalOrders) {
+
+                orderHistoryService.archiveOrder(order);
+
+                orderRepository.delete(order);
+            }
             System.out.println("Datos de prueba cargados");
         }
     }

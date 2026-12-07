@@ -18,8 +18,6 @@ public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecific
 
     List<Order> findByStoreId(Long storeId);
 
-    List<Order> findByRiderIsNullAndStatus(EOrderStatus status);
-
     List<Order> findByConsumerId(Long consumerId);
 
     List<Order> findByRiderId(Long riderId);
@@ -48,4 +46,17 @@ public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecific
             Long productId,
             Collection<EOrderStatus> excludedStatuses
     );
+
+    @Query("""
+        SELECT o FROM Order o
+        WHERE o.rider IS NULL
+          AND o.status = com.deliveryapp.backend.order.enums.EOrderStatus.CONFIRMED
+          AND (
+            :search IS NULL
+            OR LOWER(o.store.name) LIKE LOWER(CONCAT('%', :search, '%'))
+            OR LOWER(o.store.address) LIKE LOWER(CONCAT('%', :search, '%'))
+            OR LOWER(o.customerAddress) LIKE LOWER(CONCAT('%', :search, '%'))
+          )
+    """)
+    Page<Order> findUnassignedOrders(@Param("search") String search, Pageable pageable);
 }

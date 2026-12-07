@@ -56,4 +56,9 @@ public class User {
             fetch = FetchType.LAZY)
     private List<Store> stores = new ArrayList<>();
 
+    @OneToMany(mappedBy = "user",
+            cascade = CascadeType.ALL,
+            fetch = FetchType.LAZY)
+    private List<DeliveryAddress> deliveryAddresses = new ArrayList<>();
+
 }

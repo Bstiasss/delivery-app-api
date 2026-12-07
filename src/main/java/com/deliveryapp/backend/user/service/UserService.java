@@ -21,13 +21,14 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.deliveryapp.backend.common.email.AdminDeletionEmailNotifier;
-import com.deliveryapp.backend.common.services.AuthFacadeService;
 import com.deliveryapp.backend.order.enums.EOrderStatus;
 import com.deliveryapp.backend.order.repository.OrderRepository;
 import com.deliveryapp.backend.user.repository.EmailVerificationTokenRepository;
 import com.deliveryapp.backend.user.repository.PasswordResetTokenRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.List;
 import java.util.Optional;
@@ -37,7 +38,6 @@ import java.util.Optional;
 public class UserService implements IUserService {
     private final UserRepository userRepository;
     private final UserMapper userMapper;
-    private final AuthFacadeService authFacadeService;
     private final OrderRepository orderRepository;
     private final EmailVerificationTokenRepository emailVerificationTokenRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
@@ -183,16 +183,22 @@ public class UserService implements IUserService {
             );
         }
 
-        boolean deletedByAdministrator =
-                authFacadeService.isRole(ERole.ROLE_ADMINISTRATOR);
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
 
-        User currentUser = authFacadeService.getCurrentUser();
+        boolean deletedByAdministrator =
+                authentication.getAuthorities().stream()
+                        .anyMatch(authority ->
+                                authority.getAuthority().equals("ROLE_ADMINISTRATOR")
+                        );
+
+        boolean deletingAnotherUser =
+                !authentication.getName().equalsIgnoreCase(existingUser.getEmail());
 
         emailVerificationTokenRepository.deleteByUser(existingUser);
         passwordResetTokenRepository.deleteByUser(existingUser);
 
-        if (deletedByAdministrator &&
-                !currentUser.getId().equals(existingUser.getId())) {
+        if (deletedByAdministrator && deletingAnotherUser) {
 
             deletionEmailNotifier.notifyAfterCommit(
                     existingUser.getEmail(),

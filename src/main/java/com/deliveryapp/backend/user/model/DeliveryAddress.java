@@ -18,7 +18,7 @@ public class DeliveryAddress {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "address", nullable = false, length = 50)
+    @Column(name = "address", nullable = false, length = 200)
     private String address;
 
     @Column(name = "latitude", nullable = false, precision = 10, scale = 7)

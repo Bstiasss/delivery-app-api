@@ -17,7 +17,7 @@ import java.util.List;
 @Builder
 public class CreateOrderRequestDTO {
 
-    @Size(max = 50, message = "La dirección no puede superar los 50 caracteres")
+    @Size(max = 200, message = "La dirección no puede superar los 200 caracteres")
     private String customerAddress;
 
     @NotEmpty(message = "Debe haber mínimo un producto")

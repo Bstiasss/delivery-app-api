@@ -5,12 +5,11 @@ import com.deliveryapp.backend.order.enums.EPaymentType;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 
 @Entity
 @Table(name = "orderHistory")
@@ -25,16 +24,19 @@ public class OrderHistory {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "original_order_id", nullable = false, unique = true)
+    private Long originalOrderId;
+
     @Column(name = "rider_id")
     private Long riderId;
 
-    @Column(name = "rider_name", nullable = false, length = 20)
+    @Column(name = "rider_name", length = 20)
     private String riderName;
 
-    @Column(name = "rider_last_name", nullable = false, length = 30)
+    @Column(name = "rider_last_name", length = 30)
     private String riderLastName;
 
-    @Column(name = "rider_email", unique = true, nullable = false, length = 100)
+    @Column(name = "rider_email", length = 100)
     private String riderEmail;
 
     @Column(name = "consumer_id")
@@ -46,7 +48,7 @@ public class OrderHistory {
     @Column(name = "consumer_last_name", nullable = false, length = 30)
     private String consumerLastName;
 
-    @Column(name = "consumer_email", unique = true, nullable = false, length = 100)
+    @Column(name = "consumer_email", nullable = false, length = 100)
     private String consumerEmail;
 
     @Column(name = "customer_address", nullable = false, length = 50)
@@ -67,7 +69,7 @@ public class OrderHistory {
     @Column(name = "merchant_last_name", nullable = false, length = 30)
     private String merchantLastName;
 
-    @Column(name = "merchant_email", unique = true, nullable = false, length = 100)
+    @Column(name = "merchant_email", nullable = false, length = 100)
     private String merchantEmail;
 
     @Column(name = "store_id")
@@ -86,7 +88,7 @@ public class OrderHistory {
     private BigDecimal storeLongitude;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(columnDefinition = "json") // o "json" según el motor
+    @Column(columnDefinition = "json")
     private List<OrderHistoryItem> items;
 
     @Column(name = "total", nullable = false, precision = 9, scale = 2)
@@ -98,8 +100,6 @@ public class OrderHistory {
     @Enumerated(EnumType.STRING)
     private EOrderStatus status;
 
-    @UpdateTimestamp
     @Column(name = "last_update", nullable = false)
     private LocalDateTime lastUpdate;
-
 }

@@ -47,6 +47,20 @@ public class OrderController {
         return ResponseEntity.ok(paginationResult);
     }
 
+    @GetMapping("/my-orders")
+    public ResponseEntity<List<OrderResponseDTO>> findMyOrders() {
+
+        log.info("Getting orders for authenticated consumer");
+
+        List<OrderResponseDTO> orderResponseDTOList =
+                orderService.findMyOrders();
+
+        log.info("Found {} orders for authenticated consumer",
+                orderResponseDTOList.size());
+
+        return ResponseEntity.ok(orderResponseDTOList);
+    }
+
     @GetMapping("/unassigned")
     public ResponseEntity<PaginationResult<OrderResponseDTO>> findUnassignedOrders(
             PaginationQuery paginationQuery,

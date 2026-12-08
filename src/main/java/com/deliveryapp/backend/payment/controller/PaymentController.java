@@ -73,7 +73,7 @@ public class PaymentController {
     public ResponseEntity<Void> webhook(@RequestBody Map<String, Object> body) {
         log.info("Received Mercado Pago notification: {}", body);
 
-        if (!body.get("type").equals("payment"))
+        if (!"payment".equals(body.get("type")))
             return ResponseEntity.ok().build();
 
         Object data = body.get("data");

@@ -223,6 +223,37 @@ Authorization: Bearer <token>
 
 ---
 
+## Pago digital con Mercado Pago (Checkout Pro)
+
+El backend crea la preferencia y el frontend redirige al `initPoint`
+(no usar `sandboxInitPoint`: la URL legacy falla al pagar).
+
+Variables de entorno:
+- `MERCADOPAGO_ACCESS_TOKEN`: access token de prueba del vendedor (`APP_USR-...`).
+- `MERCADOPAGO_NOTIFICATION_URL`: URL pública HTTPS terminada en `/api/v1/payments/webhook`.
+
+### Webhook
+
+`POST /api/v1/payments/webhook` es público (sin JWT). El backend consulta el pago real
+a Mercado Pago (no confía en el body) y, si está `approved`, pasa el pedido de `PENDING`
+a `CONFIRMED`.
+
+Mercado Pago no puede llamar a `localhost`, así que para probar hay que exponer el backend
+(puerto 8447) con un túnel:
+
+```bash
+cloudflared tunnel --url http://localhost:8447
+$env:MERCADOPAGO_NOTIFICATION_URL="https://<subdominio>.trycloudflare.com/api/v1/payments/webhook"
+```
+
+La URL del túnel cambia en cada reinicio.
+
+### Probar un pago
+
+En una ventana de incógnito, confirmar un pago con metodo digital, y usar la tarjeta de prueba o un usuario comprador de prueba. Ambos los brinda Mercado Pago.
+
+---
+
 ## Base de datos
 
 Actualmente el proyecto utiliza H2 en memoria.

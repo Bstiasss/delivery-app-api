@@ -16,4 +16,5 @@ public class UserResponseDTO {
     private String lastName;
     private String email;
     private ERole role;
+    private boolean emailVerified;
 }

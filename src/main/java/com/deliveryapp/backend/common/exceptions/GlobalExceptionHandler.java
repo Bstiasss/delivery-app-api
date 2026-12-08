@@ -22,6 +22,9 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import com.deliveryapp.backend.user.exception.EmailVerificationException;
+import com.deliveryapp.backend.user.exception.EmailNotVerifiedException;
+import com.deliveryapp.backend.user.exception.PasswordResetException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -45,7 +48,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({
             ProductSearchMissingLocationException.class, InvalidParameterSortByException.class, UserEmailAlreadyRegisteredException.class,
-            InvalidOrderStatusException.class, StoreSearchMissingLocationException.class, ReviewAlreadyExistsException.class,
+            InvalidOrderStatusException.class, StoreSearchMissingLocationException.class, ReviewAlreadyExistsException.class, EmailVerificationException.class,
+            PasswordResetException.class,
             PaymentException.class
     })
     public ResponseEntity<ErrorMessage> handleBadRequestExceptions(HttpServletRequest request, Exception ex) {
@@ -66,7 +70,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({
-            JwtException.class, AuthenticationException.class, UserNotAuthorizedException.class
+            JwtException.class, AuthenticationException.class, UserNotAuthorizedException.class, EmailNotVerifiedException.class
     })
     public ResponseEntity<ErrorMessage> forbidden(HttpServletRequest request, Exception ex) {
         log.error("{} {} {}", ex.getMessage(), ex.getClass().getSimpleName(), request.getRequestURI());

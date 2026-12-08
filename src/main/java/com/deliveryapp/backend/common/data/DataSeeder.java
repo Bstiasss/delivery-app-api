@@ -20,6 +20,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import com.deliveryapp.backend.order.service.OrderHistoryService;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -34,7 +36,9 @@ public class DataSeeder implements CommandLineRunner {
     private final PasswordEncoder passwordEncoder;
     private final OrderRepository orderRepository;
     private final ReviewRepository reviewRepository;
+    private final OrderHistoryService orderHistoryService;
 
+    @Transactional
     @Override
     public void run(String... args) throws Exception {
 
@@ -55,6 +59,7 @@ public class DataSeeder implements CommandLineRunner {
                             .email("lucas@mail.com")
                             .password(passwordEncoder.encode("passDeLucas1"))
                             .role(ERole.ROLE_CONSUMER)
+                            .emailVerified(true)
                             .build()
             );
 
@@ -65,6 +70,7 @@ public class DataSeeder implements CommandLineRunner {
                             .email("galo@mail.com")
                             .password(passwordEncoder.encode("passDeGalo1"))
                             .role(ERole.ROLE_MERCHANT)
+                            .emailVerified(true)
                             .build()
             );
 
@@ -75,6 +81,7 @@ public class DataSeeder implements CommandLineRunner {
                             .email("sofia@mail.com")
                             .password(passwordEncoder.encode("passDeSofia1"))
                             .role(ERole.ROLE_MERCHANT)
+                            .emailVerified(true)
                             .build()
             );
 
@@ -85,6 +92,7 @@ public class DataSeeder implements CommandLineRunner {
                             .email("tomas@mail.com")
                             .password(passwordEncoder.encode("passDeTomas1"))
                             .role(ERole.ROLE_RIDER)
+                            .emailVerified(true)
                             .build()
             );
 
@@ -95,6 +103,7 @@ public class DataSeeder implements CommandLineRunner {
                             .email("nico@mail.com")
                             .password(passwordEncoder.encode("passDeNico1"))
                             .role(ERole.ROLE_ADMINISTRATOR)
+                            .emailVerified(true)
                             .build()
             );
 
@@ -476,8 +485,8 @@ public class DataSeeder implements CommandLineRunner {
                             .rating(5)
                             .comment("¡Espectacular la Fugazzeta Rellena! Llegó súper caliente y con muchísimo queso. Sin dudas vuelvo a pedir.")
                             .items(List.of(
-                                    new OrderHistoryItem(pizzaFugazzetaRellena.getName(), pizzaFugazzetaRellena.getPrice(), 1),
-                                    new OrderHistoryItem(pizzaMuzzarella.getName(), pizzaMuzzarella.getPrice(), 1)
+                                    new OrderHistoryItem(pizzaFugazzetaRellena.getId(), pizzaFugazzetaRellena.getName(), pizzaFugazzetaRellena.getPrice(), 1),
+                                    new OrderHistoryItem(pizzaMuzzarella.getId(), pizzaMuzzarella.getName(), pizzaMuzzarella.getPrice(), 1)
                             ))
                             .build()
             );
@@ -511,7 +520,7 @@ public class DataSeeder implements CommandLineRunner {
                             .rating(4)
                             .comment("Muy buena la masa y el sabor de la Calabresa. Tardó unos minutitos más de lo esperado pero valió la pena.")
                             .items(List.of(
-                                    new OrderHistoryItem(pizzaCalabresa.getName(), pizzaCalabresa.getPrice(), 1)
+                                    new OrderHistoryItem(pizzaCalabresa.getId(), pizzaCalabresa.getName(), pizzaCalabresa.getPrice(), 1)
                             ))
                             .build()
             );
@@ -546,8 +555,8 @@ public class DataSeeder implements CommandLineRunner {
                             .rating(3)
                             .comment("La Napolitana estaba rica, pero llegó un poco tibia y con poco ajo. Zafa, aunque esperaba un poco más.")
                             .items(List.of(
-                                    new OrderHistoryItem(pizzaNapolitana.getName(), pizzaNapolitana.getPrice(), 1),
-                                    new OrderHistoryItem(pizzaJamonMorrones.getName(), pizzaJamonMorrones.getPrice(), 1)
+                                    new OrderHistoryItem(pizzaNapolitana.getId(), pizzaNapolitana.getName(), pizzaNapolitana.getPrice(), 1),
+                                    new OrderHistoryItem(pizzaJamonMorrones.getId(), pizzaJamonMorrones.getName(), pizzaJamonMorrones.getPrice(), 1)
                             ))
                             .build()
             );
@@ -581,7 +590,7 @@ public class DataSeeder implements CommandLineRunner {
                             .rating(2)
                             .comment("Vino bastante cargada de sal y con la masa un poco blanda en el centro. Una lástima.")
                             .items(List.of(
-                                    new OrderHistoryItem(pizzaRuculaCrudo.getName(), pizzaRuculaCrudo.getPrice(), 1)
+                                    new OrderHistoryItem(pizzaRuculaCrudo.getId(), pizzaRuculaCrudo.getName(), pizzaRuculaCrudo.getPrice(), 1)
                             ))
                             .build()
             );
@@ -636,7 +645,7 @@ public class DataSeeder implements CommandLineRunner {
                             .rating(5)
                             .comment("El mejor sushi de Mar del Plata. El Combinado de 30 piezas súper fresco y con excelente presentación.")
                             .items(List.of(
-                                    new OrderHistoryItem(combinado30.getName(), combinado30.getPrice(), 1)
+                                    new OrderHistoryItem(combinado30.getId(), combinado30.getName(), combinado30.getPrice(), 1)
                             ))
                             .build()
             );
@@ -671,8 +680,8 @@ public class DataSeeder implements CommandLineRunner {
                             .rating(5)
                             .comment("Increíbles el Roll Acevichado y los Nigiris, se nota que el salmón es del día. Llegó impecable.")
                             .items(List.of(
-                                    new OrderHistoryItem(rollAcevichado.getName(), rollAcevichado.getPrice(), 1),
-                                    new OrderHistoryItem(nigiriSalmon.getName(), nigiriSalmon.getPrice(), 1)
+                                    new OrderHistoryItem(rollAcevichado.getId(), rollAcevichado.getName(), rollAcevichado.getPrice(), 1),
+                                    new OrderHistoryItem(nigiriSalmon.getId(), nigiriSalmon.getName(), nigiriSalmon.getPrice(), 1)
                             ))
                             .build()
             );
@@ -707,8 +716,8 @@ public class DataSeeder implements CommandLineRunner {
                             .rating(3)
                             .comment("El Philadelphia estaba bien, pero el Hot Roll perdió bastante lo crocante en el viaje. Bien de sabor pero mejorable.")
                             .items(List.of(
-                                    new OrderHistoryItem(rollPhiladelphia.getName(), rollPhiladelphia.getPrice(), 1),
-                                    new OrderHistoryItem(hotRollSalmon.getName(), hotRollSalmon.getPrice(), 1)
+                                    new OrderHistoryItem(rollPhiladelphia.getId(), rollPhiladelphia.getName(), rollPhiladelphia.getPrice(), 1),
+                                    new OrderHistoryItem(hotRollSalmon.getId(), hotRollSalmon.getName(), hotRollSalmon.getPrice(), 1)
                             ))
                             .build()
             );
@@ -743,8 +752,8 @@ public class DataSeeder implements CommandLineRunner {
                             .rating(2)
                             .comment("Me pareció un poco chico el tamaño de las piezas para lo que sale, y faltó salsa de soja extra.")
                             .items(List.of(
-                                    new OrderHistoryItem(rollCalifornia.getName(), rollCalifornia.getPrice(), 1),
-                                    new OrderHistoryItem(rollNewYork.getName(), rollNewYork.getPrice(), 1)
+                                    new OrderHistoryItem(rollCalifornia.getId(), rollCalifornia.getName(), rollCalifornia.getPrice(), 1),
+                                    new OrderHistoryItem(rollNewYork.getId(), rollNewYork.getName(), rollNewYork.getPrice(), 1)
                             ))
                             .build()
             );
@@ -769,6 +778,20 @@ public class DataSeeder implements CommandLineRunner {
                             .build()
             );
 
+            List<Order> terminalOrders = orderRepository.findAll()
+                    .stream()
+                    .filter(order ->
+                            order.getStatus() == EOrderStatus.COMPLETED ||
+                                    order.getStatus() == EOrderStatus.CANCELLED
+                    )
+                    .toList();
+
+            for (Order order : terminalOrders) {
+
+                orderHistoryService.archiveOrder(order);
+
+                orderRepository.delete(order);
+            }
             System.out.println("Datos de prueba cargados");
         }
     }

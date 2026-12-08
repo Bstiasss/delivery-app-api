@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import java.time.LocalDateTime;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -34,6 +35,7 @@ public class OrderResponseDTO {
     private String consumerName;
     private String riderName;
     private String storeAddress;
+    private LocalDateTime lastUpdate;
 
     private boolean reviewed;
 }

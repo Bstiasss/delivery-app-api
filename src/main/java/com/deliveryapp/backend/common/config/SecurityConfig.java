@@ -10,6 +10,8 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -24,12 +26,19 @@ public class SecurityConfig {
     private final JwtFilter jwtFilter;
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) {
         return http
-                .csrf(csrf -> csrf.disable())
+                .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests((auth) -> auth
-                        .requestMatchers("/api/v1/auth/register",
-                                "/api/v1/auth/login").permitAll()
+                        .requestMatchers(
+                                "/api/v1/auth/register",
+                                "/api/v1/auth/login",
+                                "/api/v1/auth/verify-email",
+                                "/api/v1/auth/resend-verification",
+                                "/api/v1/auth/forgot-password",
+                                "/api/v1/auth/validate-reset-token",
+                                "/api/v1/auth/reset-password"
+                        ).permitAll()
                         .requestMatchers("/v3/api-docs",
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
@@ -67,6 +76,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/users/me").hasAnyRole("MERCHANT", "RIDER", "CONSUMER")
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/users/me").hasAnyRole("MERCHANT", "RIDER", "CONSUMER")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/users/me").hasAnyRole("MERCHANT", "RIDER", "CONSUMER")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/users/me/delivery-address").hasAnyRole("CONSUMER")
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/users/me/delivery-address/**").hasAnyRole("CONSUMER")
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/users/me/delivery-address/**").hasAnyRole("CONSUMER")
                         .requestMatchers(HttpMethod.GET, "/api/v1/users").hasRole("ADMINISTRATOR")
                         .requestMatchers(HttpMethod.GET, "/api/v1/users/**").hasRole("ADMINISTRATOR")
                         .requestMatchers(HttpMethod.POST, "/api/v1/users").hasRole("ADMINISTRATOR")
@@ -77,7 +89,7 @@ public class SecurityConfig {
 
                 )
                 .headers(headers -> headers
-                        .frameOptions(frame -> frame.sameOrigin())
+                        .frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin)
                 )
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))

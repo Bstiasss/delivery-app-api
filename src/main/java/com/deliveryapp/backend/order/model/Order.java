@@ -55,7 +55,7 @@ public class Order {
     @JoinColumn(name = "store_id")
     private Store store;
 
-    @Column(name = "customer_address", nullable = false, length = 50)
+    @Column(name = "customer_address", nullable = false, length = 200)
     private String customerAddress;
 
     @Column(name = "customer_latitude", nullable = false, precision = 10, scale = 7)

@@ -25,6 +25,8 @@ public interface IOrderService {
     OrderResponseDTO updateRiderOrderStatus(Long id, @Valid UpdateOrderStatusRequestDTO dto);
     OrderResponseDTO updateOrderLocation(Long id, @Valid UpdateOrderLocationRequestDTO dto);
     void deleteById(Long id);
-    List<OrderResponseDTO> findUnassignedOrders();
+    PaginationResult<OrderResponseDTO> findUnassignedOrders(PaginationQuery paginationQuery, String search);
     List<OrderResponseDTO> findMyOrders();
+
+
 }

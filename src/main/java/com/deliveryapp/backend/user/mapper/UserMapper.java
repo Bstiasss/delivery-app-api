@@ -19,6 +19,7 @@ public class UserMapper {
                 .name(user.getName())
                 .lastName(user.getLastName())
                 .role(user.getRole())
+                .emailVerified(user.isEmailVerified())
                 .build();
     }
 
@@ -33,6 +34,7 @@ public class UserMapper {
                 .email(dto.getEmail())
                 .password(dto.getPassword())
                 .role(role)
+                .emailVerified(true)
                 .build();
     }
 

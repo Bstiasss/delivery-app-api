@@ -19,6 +19,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/v1/payments")
 @RequiredArgsConstructor
@@ -64,5 +66,29 @@ public class PaymentController {
         log.info("Created Mercado Pago checkout for order {}", orderId);
 
         return ResponseEntity.ok(preference);
+    }
+
+    @PostMapping("/webhook")
+    public ResponseEntity<Void> webhook(@RequestBody Map<String, Object> body) {
+        log.info("Received Mercado Pago notification: {}", body);
+
+        if (!body.get("type").equals("payment"))
+            return ResponseEntity.ok().build();
+
+        Object data = body.get("data");
+
+        if (!(data instanceof Map<?, ?> dataMap) || dataMap.get("id") == null)
+            return ResponseEntity.ok().build();
+
+        Long paymentId = Long.valueOf(dataMap.get("id").toString());
+
+        try {
+            mercadoPagoService.applyPayment(paymentId);
+        } catch (Exception ex) {
+            log.error("Could not process Mercado Pago payment {}", paymentId, ex);
+            return ResponseEntity.internalServerError().build();
+        }
+
+        return ResponseEntity.ok().build();
     }
 }

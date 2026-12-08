@@ -37,7 +37,8 @@ public class SecurityConfig {
                                 "/api/v1/auth/resend-verification",
                                 "/api/v1/auth/forgot-password",
                                 "/api/v1/auth/validate-reset-token",
-                                "/api/v1/auth/reset-password"
+                                "/api/v1/auth/reset-password",
+                                "/assets/**"
                         ).permitAll()
                         .requestMatchers("/v3/api-docs",
                                 "/v3/api-docs/**",

@@ -46,6 +46,8 @@ public class SecurityConfig {
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/h2-console/**").permitAll()
 
+                        .requestMatchers(HttpMethod.POST, "/api/v1/payments/webhook").permitAll()
+
                         .requestMatchers(HttpMethod.GET, "/api/v1/products").hasAnyRole("ADMINISTRATOR", "MERCHANT", "RIDER", "CONSUMER")
                         .requestMatchers(HttpMethod.GET, "/api/v1/products/**").hasAnyRole("ADMINISTRATOR", "MERCHANT", "RIDER", "CONSUMER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/products").hasRole("MERCHANT")
@@ -57,6 +59,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/stores").hasRole("MERCHANT")
                         .requestMatchers(HttpMethod.PUT, "/api/v1/stores/**").hasRole("MERCHANT")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/stores/**").hasAnyRole("ADMINISTRATOR", "MERCHANT")
+
+                        .requestMatchers(HttpMethod.GET, "/api/v1/payments/status").hasRole("ADMINISTRATOR")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/payments/checkout/*").hasRole("CONSUMER")
 
                         .requestMatchers(HttpMethod.GET, "/api/v1/orders/my-orders").hasAnyRole("CONSUMER", "RIDER")
                         .requestMatchers(HttpMethod.GET, "/api/v1/orders").hasAnyRole("ADMINISTRATOR")

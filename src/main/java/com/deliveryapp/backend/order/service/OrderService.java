@@ -30,8 +30,6 @@ import com.deliveryapp.backend.store.model.Store;
 import com.deliveryapp.backend.user.enums.ERole;
 import com.deliveryapp.backend.user.exception.UserNotAuthorizedException;
 import com.deliveryapp.backend.user.model.User;
-import com.deliveryapp.backend.user.repository.UserRepository;
-import com.deliveryapp.backend.user.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -45,10 +43,10 @@ import com.deliveryapp.backend.order.dto.OrderItemRequestDTO;
 import com.deliveryapp.backend.order.model.OrderItem;
 import java.util.HashSet;
 import java.util.Set;
-import com.deliveryapp.backend.order.model.OrderHistory;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDateTime;
+import com.deliveryapp.backend.order.specification.OrderHistorySpecification;
 
 import java.util.Comparator;
 
@@ -158,15 +156,8 @@ public class OrderService implements IOrderService {
             PaginationQuery paginationQuery,
             AdminOrderFilter orderFilter
     ) {
-        if (!authFacadeService.isRole(ERole.ROLE_ADMINISTRATOR)) {
-            throw new RuntimeException(
-                    "Solo los administradores pueden consultar todos los pedidos"
-            );
-        }
-
         if (!(paginationQuery.getDirection().equalsIgnoreCase("asc")
                 || paginationQuery.getDirection().equalsIgnoreCase("desc"))) {
-
             throw new InvalidParameterSortByException(
                     "Parametro direction solo acepta valores: asc , desc"
             );
@@ -178,24 +169,38 @@ public class OrderService implements IOrderService {
                 || paginationQuery.getSortBy().equalsIgnoreCase("paymentType")
                 || paginationQuery.getSortBy().equalsIgnoreCase("lastUpdate")
                 || paginationQuery.getSortBy().equalsIgnoreCase("customerAddress"))) {
-
             throw new InvalidParameterSortByException(
                     "Parametro sortBy solo acepta valores: id, total, status, paymentType, lastUpdate, customerAddress"
             );
         }
-        
-        PageRequest pageRequest = PageRequest.of(
-                paginationQuery.getPage(),
-                paginationQuery.getSize(),
-                Sort.by(
-                        Sort.Direction.fromString(
-                                paginationQuery.getDirection()
-                        ),
-                        paginationQuery.getSortBy()
-                )
-        );
 
-        Specification<Order> specification = Specification.allOf(
+        User currentUser = authFacadeService.getCurrentUser();
+        ERole role = currentUser.getRole();
+
+        // 1. Restricción de alcance según el rol autenticado
+        if (role == ERole.ROLE_CONSUMER) {
+            orderFilter.setConsumerId(currentUser.getId());
+        } else if (role == ERole.ROLE_RIDER) {
+            orderFilter.setRiderId(currentUser.getId());
+        } else if (role == ERole.ROLE_MERCHANT) {
+            if (orderFilter.getStoreId() == null) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Debe indicar el storeId del comercio a consultar"
+                );
+            }
+            Store store = storeRepository.findById(orderFilter.getStoreId())
+                    .orElseThrow(() -> new StoreNotFoundException(orderFilter.getStoreId()));
+
+            if (!store.getOwner().equals(currentUser)) {
+                throw new StoreNotFoundException(orderFilter.getStoreId());
+            }
+        } else if (role != ERole.ROLE_ADMINISTRATOR) {
+            throw new UserNotAuthorizedException("No tenés permisos para consultar pedidos");
+        }
+
+        // 2. Especificaciones para pedidos activos e historial
+        Specification<Order> activeSpec = Specification.allOf(
                 OrderSpecification.byId(orderFilter.getId())
                         .and(OrderSpecification.byRiderId(orderFilter.getRiderId()))
                         .and(OrderSpecification.byConsumerId(orderFilter.getConsumerId()))
@@ -203,29 +208,95 @@ public class OrderService implements IOrderService {
                         .and(OrderSpecification.byCustomerAddress(orderFilter.getCustomerAddress()))
                         .and(OrderSpecification.byStatus(orderFilter.getStatus()))
                         .and(OrderSpecification.byPaymentType(orderFilter.getPaymentType()))
-                        .and(OrderSpecification.byTotal(
-                                orderFilter.getTotalMin(),
-                                orderFilter.getTotalMax()
-                        ))
-                        .and(OrderSpecification.byLastUpdate(
-                                orderFilter.getLastUpdateFrom(),
-                                orderFilter.getLastUpdateTo()
-                        ))
+                        .and(OrderSpecification.byTotal(orderFilter.getTotalMin(), orderFilter.getTotalMax()))
+                        .and(OrderSpecification.byLastUpdate(orderFilter.getLastUpdateFrom(), orderFilter.getLastUpdateTo()))
         );
 
-        Page<Order> page =
-                orderRepository.findAll(specification, pageRequest);
+        Specification<OrderHistory> historySpec = Specification.allOf(
+                OrderHistorySpecification.byOriginalOrderId(orderFilter.getId())
+                        .and(OrderHistorySpecification.byRiderId(orderFilter.getRiderId()))
+                        .and(OrderHistorySpecification.byConsumerId(orderFilter.getConsumerId()))
+                        .and(OrderHistorySpecification.byStoreId(orderFilter.getStoreId()))
+                        .and(OrderHistorySpecification.byCustomerAddress(orderFilter.getCustomerAddress()))
+                        .and(OrderHistorySpecification.byStatus(orderFilter.getStatus()))
+                        .and(OrderHistorySpecification.byPaymentType(orderFilter.getPaymentType()))
+                        .and(OrderHistorySpecification.byTotal(orderFilter.getTotalMin(), orderFilter.getTotalMax()))
+                        .and(OrderHistorySpecification.byLastUpdate(orderFilter.getLastUpdateFrom(), orderFilter.getLastUpdateTo()))
+        );
+
+        // 3. Combinar activos + historial evitando duplicados por ID
+        java.util.Map<Long, OrderResponseDTO> mergedById = new java.util.LinkedHashMap<>();
+
+        orderRepository.findAll(activeSpec).stream()
+                .map(OrderMapper::toResponse)
+                .forEach(dto -> mergedById.put(dto.getId(), dto));
+
+        orderHistoryService.findAll(historySpec).stream()
+                .map(OrderMapper::toHistoryResponse)
+                .forEach(dto -> mergedById.putIfAbsent(dto.getId(), dto));
+
+        List<OrderResponseDTO> combined = new ArrayList<>(mergedById.values());
+
+        // 4. Ordenar según sortBy y direction
+        combined.sort(buildOrderComparator(paginationQuery.getSortBy(), paginationQuery.getDirection()));
+
+        // 5. Paginar en memoria
+        int page = Math.max(0, paginationQuery.getPage());
+        int size = Math.max(1, paginationQuery.getSize());
+        long totalElements = combined.size();
+        int totalPages = (int) Math.ceil((double) totalElements / size);
+
+        int fromIndex = page * size;
+        List<OrderResponseDTO> pageContent = fromIndex >= combined.size()
+                ? List.of()
+                : combined.subList(fromIndex, Math.min(fromIndex + size, combined.size()));
+
+        // 6. Marcar si cada pedido de la página ya tiene reseña
+        List<Long> pageOrderIds = pageContent.stream().map(OrderResponseDTO::getId).toList();
+        Set<Long> reviewedIds = pageOrderIds.isEmpty()
+                ? Set.of()
+                : new HashSet<>(reviewRepository.findReviewedOrderIds(pageOrderIds));
+
+        pageContent.forEach(dto -> dto.setReviewed(reviewedIds.contains(dto.getId())));
 
         return new PaginationResult<>(
-                page.getContent()
-                        .stream()
-                        .map(OrderMapper::toResponse)
-                        .toList(),
-                page.getNumber(),
-                page.getSize(),
-                page.getTotalPages(),
-                page.getTotalElements()
+                pageContent,
+                page,
+                size,
+                totalPages,
+                totalElements
         );
+    }
+
+    private Comparator<OrderResponseDTO> buildOrderComparator(String sortBy, String direction) {
+        Comparator<OrderResponseDTO> comparator = switch (sortBy.toLowerCase()) {
+            case "total" -> Comparator.comparing(
+                    OrderResponseDTO::getTotal,
+                    Comparator.nullsLast(Comparator.naturalOrder())
+            );
+            case "status" -> Comparator.comparing(
+                    o -> o.getStatus() != null ? o.getStatus().name() : null,
+                    Comparator.nullsLast(Comparator.naturalOrder())
+            );
+            case "paymenttype" -> Comparator.comparing(
+                    o -> o.getPaymentType() != null ? o.getPaymentType().name() : null,
+                    Comparator.nullsLast(Comparator.naturalOrder())
+            );
+            case "lastupdate" -> Comparator.comparing(
+                    OrderResponseDTO::getLastUpdate,
+                    Comparator.nullsLast(Comparator.naturalOrder())
+            );
+            case "customeraddress" -> Comparator.comparing(
+                    OrderResponseDTO::getCustomerAddress,
+                    Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)
+            );
+            default -> Comparator.comparing(
+                    OrderResponseDTO::getId,
+                    Comparator.nullsLast(Comparator.naturalOrder())
+            );
+        };
+
+        return direction.equalsIgnoreCase("desc") ? comparator.reversed() : comparator;
     }
 
     @Override

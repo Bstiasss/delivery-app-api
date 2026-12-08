@@ -64,8 +64,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/payments/checkout/*").hasRole("CONSUMER")
 
                         .requestMatchers(HttpMethod.GET, "/api/v1/orders/my-orders").hasAnyRole("CONSUMER", "RIDER")
-                        .requestMatchers(HttpMethod.GET, "/api/v1/orders").hasAnyRole("ADMINISTRATOR")
-                        .requestMatchers(HttpMethod.PATCH, "/api/v1/orders/{id}/location").hasAnyRole("RIDER")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/orders").hasAnyRole("ADMINISTRATOR", "MERCHANT", "RIDER", "CONSUMER")                        .requestMatchers(HttpMethod.PATCH, "/api/v1/orders/{id}/location").hasAnyRole("RIDER")
                         .requestMatchers(HttpMethod.GET, "/api/v1/orders/unassigned").hasRole("RIDER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/orders").hasRole("CONSUMER")
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/orders/**").hasAnyRole("RIDER", "MERCHANT")

@@ -9,7 +9,7 @@ import java.io.InputStream;
 import java.util.Set;
 
 @Service
-public class ImageValidationService {
+public class ImageService {
 
     private final Tika tika = new Tika();
     private static final Set<String> ALLOWED_MIME_TYPES = Set.of(

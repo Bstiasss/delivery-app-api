@@ -11,4 +11,6 @@ public interface DeliveryAddressRepository extends JpaRepository<DeliveryAddress
 
     List<DeliveryAddress> findByUserIdOrderByIsDefaultDesc(Long userId);
 
+    long countByUserId(Long userId);
+
 }

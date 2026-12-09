@@ -97,4 +97,46 @@ public class EmailService {
 
         mailSender.send(message);
     }
+
+    public void sendApprovalResultEmail(
+            String recipient,
+            String name,
+            String requestType,
+            String requestName,
+            boolean approved
+    ) {
+
+        SimpleMailMessage message = new SimpleMailMessage();
+
+        message.setFrom(sender);
+        message.setTo(recipient);
+
+        message.setSubject(
+                approved
+                        ? "Solicitud aprobada - DeliveryApp"
+                        : "Solicitud rechazada - DeliveryApp"
+        );
+
+        String resultado = approved
+                ? "ha sido APROBADA"
+                : "ha sido RECHAZADA";
+
+        message.setText(
+                "Hola " + name + ",\n\n" +
+
+                        "Te informamos que tu solicitud de " +
+                        requestType + " " + resultado + ".\n\n" +
+
+                        "Elemento solicitado: " + requestName + "\n\n" +
+
+                        (approved
+                                ? "Ya podés utilizar la funcionalidad correspondiente en DeliveryApp."
+                                : "Por el momento no podrás utilizar la funcionalidad solicitada. Si tenés dudas, podés comunicarte con la administración."
+                        ) +
+
+                        "\n\nSaludos,\nEquipo de DeliveryApp"
+        );
+
+        mailSender.send(message);
+    }
 }

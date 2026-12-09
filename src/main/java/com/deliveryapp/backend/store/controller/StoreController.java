@@ -13,6 +13,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.deliveryapp.backend.common.dto.ApprovalDecisionDTO;
+import com.deliveryapp.backend.store.dto.StoreCreationRequestResponseDTO;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/stores")
@@ -43,11 +47,15 @@ public class StoreController {
     }
 
     @PostMapping
-    public ResponseEntity<StoreResponseDTO> createStore(@Valid @RequestBody StoreRequestDTO storeRequestDTO) {
-        log.info("Creating new store");
-        StoreResponseDTO storeResponseDTO = storeService.save(storeRequestDTO);
-        log.info("Created store with id {}", storeResponseDTO.getId());
-        return ResponseEntity.status(HttpStatusCode.valueOf(201)).body(storeResponseDTO);
+    public ResponseEntity<StoreCreationRequestResponseDTO> createStore(
+            @Valid @RequestBody StoreRequestDTO storeRequestDTO
+    ) {
+
+        StoreCreationRequestResponseDTO response =
+                storeService.save(storeRequestDTO);
+
+        return ResponseEntity.status(HttpStatusCode.valueOf(201))
+                .body(response);
     }
 
     @PutMapping("/{id}")
@@ -64,6 +72,30 @@ public class StoreController {
         storeService.deleteById(id);
         log.info("Deleted store with id {}", id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/requests/pending")
+    public ResponseEntity<List<StoreCreationRequestResponseDTO>>
+    findPendingCreationRequests() {
+
+        return ResponseEntity.ok(
+                storeService.findPendingCreationRequests()
+        );
+    }
+
+    @PatchMapping("/requests/{id}/decision")
+    public ResponseEntity<StoreCreationRequestResponseDTO>
+    decideCreationRequest(
+            @PathVariable Long id,
+            @Valid @RequestBody ApprovalDecisionDTO decision
+    ) {
+
+        return ResponseEntity.ok(
+                storeService.decideCreationRequest(
+                        id,
+                        decision.getApproved()
+                )
+        );
     }
 
 }

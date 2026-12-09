@@ -27,6 +27,14 @@ import com.deliveryapp.backend.order.repository.OrderRepository;
 import com.deliveryapp.backend.user.model.User;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import com.deliveryapp.backend.common.enums.EApprovalStatus;
+import com.deliveryapp.backend.common.email.ApprovalEmailNotifier;
+import com.deliveryapp.backend.store.model.StoreCreationRequest;
+import com.deliveryapp.backend.store.repository.StoreCreationRequestRepository;
+import com.deliveryapp.backend.store.dto.StoreCreationRequestResponseDTO;
+import com.deliveryapp.backend.user.exception.UserNotAuthorizedException;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -38,6 +46,8 @@ public class StoreService implements IStoreService{
     private final AuthFacadeService authFacadeService;
     private final OrderRepository orderRepository;
     private final AdminDeletionEmailNotifier deletionEmailNotifier;
+    private final StoreCreationRequestRepository storeCreationRequestRepository;
+    private final ApprovalEmailNotifier approvalEmailNotifier;
 
     @Override
     @Transactional(readOnly = true)
@@ -113,12 +123,30 @@ public class StoreService implements IStoreService{
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
-    public StoreResponseDTO save(StoreRequestDTO storeRequestDTO) {
+    @Transactional
+    public StoreCreationRequestResponseDTO save(StoreRequestDTO storeRequestDTO) {
 
-        Store storeSaved = storeRepository.save(StoreMapper.toEntity(storeRequestDTO, authFacadeService.getCurrentUser()));
+        User owner = authFacadeService.getCurrentUser();
 
-        return StoreMapper.toResponse(storeSaved);
+        if (owner.getRole() != ERole.ROLE_MERCHANT) {
+            throw new UserNotAuthorizedException(
+                    "Solo los comerciantes pueden solicitar la creación de comercios"
+            );
+        }
+
+        StoreCreationRequest request = StoreCreationRequest.builder()
+                .name(storeRequestDTO.getName())
+                .address(storeRequestDTO.getAddress())
+                .latitude(storeRequestDTO.getLatitude())
+                .longitude(storeRequestDTO.getLongitude())
+                .owner(owner)
+                .status(EApprovalStatus.PENDING)
+                .build();
+
+        StoreCreationRequest saved =
+                storeCreationRequestRepository.save(request);
+
+        return toCreationRequestResponse(saved);
     }
 
     @Override
@@ -196,5 +224,88 @@ public class StoreService implements IStoreService{
         }
 
         storeRepository.delete(existingStore);
+    }
+
+    @Transactional(readOnly = true)
+    public List<StoreCreationRequestResponseDTO> findPendingCreationRequests() {
+
+        return storeCreationRequestRepository
+                .findAllByStatusOrderByCreatedAtAsc(EApprovalStatus.PENDING)
+                .stream()
+                .map(this::toCreationRequestResponse)
+                .toList();
+    }
+
+    @Transactional
+    public StoreCreationRequestResponseDTO decideCreationRequest(
+            Long id,
+            boolean approved
+    ) {
+
+        StoreCreationRequest request = storeCreationRequestRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "No se encontró la solicitud de creación del comercio"
+                ));
+
+        if (request.getStatus() != EApprovalStatus.PENDING) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Esta solicitud ya fue resuelta"
+            );
+        }
+
+        if (approved) {
+
+            Store store = Store.builder()
+                    .name(request.getName())
+                    .address(request.getAddress())
+                    .latitude(request.getLatitude())
+                    .longitude(request.getLongitude())
+                    .owner(request.getOwner())
+                    .build();
+
+            storeRepository.save(store);
+        }
+
+        request.setStatus(
+                approved
+                        ? EApprovalStatus.APPROVED
+                        : EApprovalStatus.REJECTED
+        );
+
+        StoreCreationRequest saved =
+                storeCreationRequestRepository.save(request);
+
+        approvalEmailNotifier.notifyAfterCommit(
+                request.getOwner().getEmail(),
+                request.getOwner().getName(),
+                "creación de un comercio",
+                request.getName(),
+                approved
+        );
+
+        return toCreationRequestResponse(saved);
+    }
+
+    private StoreCreationRequestResponseDTO toCreationRequestResponse(
+            StoreCreationRequest request
+    ) {
+
+        User owner = request.getOwner();
+
+        return StoreCreationRequestResponseDTO.builder()
+                .id(request.getId())
+                .name(request.getName())
+                .address(request.getAddress())
+                .latitude(request.getLatitude())
+                .longitude(request.getLongitude())
+                .ownerId(owner.getId())
+                .ownerName(owner.getName())
+                .ownerLastName(owner.getLastName())
+                .ownerEmail(owner.getEmail())
+                .status(request.getStatus())
+                .createdAt(request.getCreatedAt())
+                .build();
     }
 }

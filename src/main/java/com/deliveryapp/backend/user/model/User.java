@@ -5,6 +5,7 @@ import com.deliveryapp.backend.store.model.Store;
 import com.deliveryapp.backend.user.enums.ERole;
 import jakarta.persistence.*;
 import lombok.*;
+import com.deliveryapp.backend.common.enums.EApprovalStatus;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -61,4 +62,8 @@ public class User {
             fetch = FetchType.LAZY)
     private List<DeliveryAddress> deliveryAddresses = new ArrayList<>();
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "approval_status", length = 20)
+    @Builder.Default
+    private EApprovalStatus approvalStatus = EApprovalStatus.APPROVED;
 }

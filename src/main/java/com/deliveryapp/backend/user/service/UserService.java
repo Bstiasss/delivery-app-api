@@ -29,6 +29,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import com.deliveryapp.backend.common.enums.EApprovalStatus;
+import com.deliveryapp.backend.common.email.ApprovalEmailNotifier;
+import com.deliveryapp.backend.common.dto.ApprovalDecisionDTO;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -42,6 +47,7 @@ public class UserService implements IUserService {
     private final EmailVerificationTokenRepository emailVerificationTokenRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final AdminDeletionEmailNotifier deletionEmailNotifier;
+    private final ApprovalEmailNotifier approvalEmailNotifier;
 
     @Transactional(readOnly = true)
     @Override
@@ -222,13 +228,73 @@ public class UserService implements IUserService {
     }
 
     @Override
+    @Transactional
     public UserResponseDTO saveRegisteredUser(UserRequestDTO dto) {
 
         User user = userMapper.toEntity(dto);
 
         user.setEmailVerified(false);
 
+        if (user.getRole() == ERole.ROLE_RIDER) {
+            user.setApprovalStatus(EApprovalStatus.PENDING);
+        }
+
         User savedUser = userRepository.save(user);
+
+        return userMapper.toResponse(savedUser);
+    }
+
+    @Transactional(readOnly = true)
+    public List<UserResponseDTO> findPendingRiders() {
+
+        return userRepository
+                .findAllByRoleAndApprovalStatusAndEmailVerifiedTrue(
+                        ERole.ROLE_RIDER,
+                        EApprovalStatus.PENDING
+                )
+                .stream()
+                .map(userMapper::toResponse)
+                .toList();
+    }
+
+    @Transactional
+    public UserResponseDTO decideRiderApproval(
+            Long id,
+            boolean approved
+    ) {
+
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new UserNotFoundException(id));
+
+        if (user.getRole() != ERole.ROLE_RIDER) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El usuario seleccionado no es un repartidor"
+            );
+        }
+
+        if (user.getApprovalStatus() != EApprovalStatus.PENDING) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Esta solicitud ya fue resuelta"
+            );
+        }
+
+        user.setApprovalStatus(
+                approved
+                        ? EApprovalStatus.APPROVED
+                        : EApprovalStatus.REJECTED
+        );
+
+        User savedUser = userRepository.save(user);
+
+        approvalEmailNotifier.notifyAfterCommit(
+                user.getEmail(),
+                user.getName(),
+                "cuenta de repartidor",
+                user.getName() + " " + user.getLastName(),
+                approved
+        );
 
         return userMapper.toResponse(savedUser);
     }

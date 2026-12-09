@@ -135,6 +135,32 @@ public class ProductService implements IProductService {
     }
 
     @Override
+    public String getProductImagePath(Long id) {
+
+        Product existingProduct = productRepository.findById(id)
+                .orElseThrow(
+                        () -> new ProductNotFoundException(id)
+                );
+        isOwnerVerification(existingProduct.getStore());
+
+        String path = existingProduct.getStore().getId() + "-" + existingProduct.getStore().getName() + "/"
+                + existingProduct.getId() + "-" + existingProduct.getName();
+
+        return path;
+
+    }
+
+    public void saveProductImagePath(Long id, String path) {
+        Product existingProduct = productRepository.findById(id)
+                .orElseThrow(
+                        () -> new ProductNotFoundException(id)
+                );
+        isOwnerVerification(existingProduct.getStore());
+        existingProduct.setImageURL(path);
+        productRepository.save(existingProduct);
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public ProductResponseDTO update(Long id, ProductRequestDTO productRequestDTO) {
         Product existingProduct = productRepository.findById(id)

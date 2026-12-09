@@ -105,4 +105,10 @@ public class OrderHistoryService implements IOrderHistoryService {
     public List<OrderHistory> findByStoreId(Long storeId) {
         return orderHistoryRepository.findByStoreId(storeId);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<OrderHistory> findAll(org.springframework.data.jpa.domain.Specification<OrderHistory> specification) {
+        return orderHistoryRepository.findAll(specification);
+    }
 }

@@ -3,6 +3,7 @@ package com.deliveryapp.backend.order.service;
 import com.deliveryapp.backend.common.pagination.PaginationQuery;
 import com.deliveryapp.backend.common.pagination.PaginationResult;
 import com.deliveryapp.backend.common.services.AuthFacadeService;
+import com.deliveryapp.backend.complaint.repository.ComplaintRepository;
 import com.deliveryapp.backend.order.dto.CreateOrderRequestDTO;
 import com.deliveryapp.backend.order.dto.OrderResponseDTO;
 import com.deliveryapp.backend.order.dto.UpdateOrderLocationRequestDTO;
@@ -63,6 +64,7 @@ public class OrderService implements IOrderService {
     private final AuthFacadeService authFacadeService;
     private final StoreRepository storeRepository;
     private final OrderHistoryService orderHistoryService;
+    private final ComplaintRepository complaintRepository;
 
     private final ReviewRepository reviewRepository;
   //  private final UserService userService;
@@ -257,7 +259,10 @@ public class OrderService implements IOrderService {
                 ? Set.of()
                 : new HashSet<>(reviewRepository.findReviewedOrderIds(pageOrderIds));
 
-        pageContent.forEach(dto -> dto.setReviewed(reviewedIds.contains(dto.getId())));
+        pageContent.forEach(dto -> {
+            dto.setReviewed(reviewedIds.contains(dto.getId()));
+            enrichWithComplaint(dto);
+        });
 
         return new PaginationResult<>(
                 pageContent,
@@ -375,7 +380,7 @@ public class OrderService implements IOrderService {
         OrderResponseDTO dto = OrderMapper.toHistoryResponse(history);
         dto.setReviewed(reviewRepository.existsByOrderId(history.getOriginalOrderId()));
 
-        return Optional.of(dto);
+        return Optional.of(enrichWithComplaint(dto));
     }
 
     /* NO TIENE SENTIDO HACER UN UPDATE DE LA ORDEN SI NO VAMOS A PERMITIR HACER
@@ -674,9 +679,10 @@ public class OrderService implements IOrderService {
                 ? Set.of()
                 : new HashSet<>(reviewRepository.findReviewedOrderIds(orderIds));
 
-        result.forEach(order ->
-                order.setReviewed(reviewedIds.contains(order.getId()))
-        );
+        result.forEach(order -> {
+            order.setReviewed(reviewedIds.contains(order.getId()));
+            enrichWithComplaint(order);
+        });
 
         result.sort(
                 Comparator.comparing(
@@ -768,5 +774,13 @@ public class OrderService implements IOrderService {
         orderRepository.delete(order);
 
         return response;
+    }
+
+    private OrderResponseDTO enrichWithComplaint(OrderResponseDTO dto) {
+        complaintRepository.findByOrderId(dto.getId()).ifPresent(complaint -> {
+            dto.setHasComplaint(true);
+            dto.setComplaintStatus(complaint.getStatus());
+        });
+        return dto;
     }
 }

@@ -1,10 +1,13 @@
 
 package com.deliveryapp.backend.common.email;
 
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -98,6 +101,39 @@ public class EmailService {
         mailSender.send(message);
     }
 
+    public void sendComplaintResolutionEmail(
+            String toEmail,
+            String consumerName,
+            Long orderId,
+            String storeName,
+            String reasonLabel,
+            String adminResponse
+    ) {
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+            helper.setTo(toEmail);
+            helper.setSubject("Respuesta a tu consulta - Pedido #" + orderId + " | DeliveryApp");
+
+            String html = """
+            <div style="font-family: Arial, sans-serif; color: #1E1E1E; max-width: 560px; margin: 0 auto; padding: 20px; border: 1.5px solid #1E1E1E; border-radius: 16px; background-color: #FFF8F3;">
+              <h2 style="color: #E86F9C; margin-top: 0;">Respuesta a tu solicitud de ayuda</h2>
+              <p>Hola <strong>%s</strong>,</p>
+              <p>Revisamos tu mensaje sobre el <strong>Pedido #%d</strong> en <strong>%s</strong> (<em>%s</em>).</p>
+              <div style="padding: 14px 16px; margin: 16px 0; background-color: #FBECE0; border-left: 4px solid #3D6899; border-radius: 10px;">
+                <p style="margin: 0; white-space: pre-line;">%s</p>
+              </div>
+              <p style="font-size: 13px; color: #574F4A;">Gracias por comunicarte con el soporte de DeliveryApp.</p>
+            </div>
+            """.formatted(consumerName, orderId, storeName, reasonLabel, adminResponse);
+
+            helper.setText(html, true);
+            mailSender.send(message);
+        } catch (MessagingException e) {
+            throw new RuntimeException("No se pudo enviar el correo de respuesta", e);
+        }
+    }
     public void sendApprovalResultEmail(
             String recipient,
             String name,

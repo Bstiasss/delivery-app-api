@@ -1,5 +1,7 @@
 package com.deliveryapp.backend.common.exceptions;
 
+import com.deliveryapp.backend.complaint.exception.ComplaintNotFoundException;
+import com.deliveryapp.backend.complaint.exception.InvalidComplaintException;
 import com.deliveryapp.backend.order.exception.InvalidOrderStatusException;
 import com.deliveryapp.backend.order.exception.OrderNotFoundException;
 import com.deliveryapp.backend.payment.exception.PaymentException;
@@ -53,7 +55,8 @@ public class GlobalExceptionHandler {
             ProductSearchMissingLocationException.class, InvalidParameterSortByException.class, UserEmailAlreadyRegisteredException.class,
             InvalidOrderStatusException.class, StoreSearchMissingLocationException.class, ReviewAlreadyExistsException.class, EmailVerificationException.class,
             PasswordResetException.class,
-            PaymentException.class
+            PaymentException.class,
+            InvalidComplaintException.class
     })
     public ResponseEntity<ErrorMessage> handleBadRequestExceptions(HttpServletRequest request, Exception ex) {
         log.error("{} {} {}", ex.getMessage(), ex.getClass().getSimpleName(), request.getRequestURI());
@@ -63,7 +66,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({
-            ProductNotFoundException.class, StoreNotFoundException.class, UserNotFoundException.class, OrderNotFoundException.class
+            ProductNotFoundException.class, StoreNotFoundException.class, UserNotFoundException.class, OrderNotFoundException.class, ComplaintNotFoundException.class
     })
     public ResponseEntity<ErrorMessage> handleElementNotFoundException(HttpServletRequest request, Exception ex) {
         log.error("{} {} {}", ex.getMessage(), ex.getClass().getSimpleName(), request.getRequestURI());

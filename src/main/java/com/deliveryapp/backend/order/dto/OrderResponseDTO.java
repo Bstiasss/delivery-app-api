@@ -1,19 +1,16 @@
 package com.deliveryapp.backend.order.dto;
 
+import com.deliveryapp.backend.complaint.enums.EComplaintStatus;
 import com.deliveryapp.backend.order.enums.EOrderStatus;
 import com.deliveryapp.backend.order.enums.EPaymentType;
-import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
-import lombok.NoArgsConstructor;
-import java.time.LocalDateTime;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Data
-@NoArgsConstructor
-@AllArgsConstructor
 @Builder
 public class OrderResponseDTO {
 
@@ -38,4 +35,6 @@ public class OrderResponseDTO {
     private LocalDateTime lastUpdate;
 
     private boolean reviewed;
+    private boolean hasComplaint;
+    private EComplaintStatus complaintStatus;
 }

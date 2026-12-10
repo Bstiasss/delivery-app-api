@@ -20,6 +20,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+import com.deliveryapp.backend.common.enums.EApprovalStatus;
+import com.deliveryapp.backend.user.exception.UserApprovalException;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -121,6 +123,22 @@ public class AuthController {
         if (user != null && !user.isEmailVerified()) {
             throw new EmailNotVerifiedException(
                     "Debés verificar tu correo electrónico antes de iniciar sesión."
+            );
+        }
+
+        if (user != null
+                && user.getRole() == ERole.ROLE_RIDER
+                && user.getApprovalStatus() != null
+                && user.getApprovalStatus() != EApprovalStatus.APPROVED) {
+
+            if (user.getApprovalStatus() == EApprovalStatus.PENDING) {
+                throw new UserApprovalException(
+                        "Tu cuenta de repartidor está pendiente de aprobación por un administrador."
+                );
+            }
+
+            throw new UserApprovalException(
+                    "Tu solicitud para crear una cuenta de repartidor fue rechazada."
             );
         }
 

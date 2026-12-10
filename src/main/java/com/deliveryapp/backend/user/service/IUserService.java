@@ -36,4 +36,8 @@ public interface IUserService {
     boolean existsUserByEmail(String email);
 
     UserResponseDTO saveRegisteredUser(UserRequestDTO userRequestDTO);
+
+    List<UserResponseDTO> findPendingRiders();
+
+    UserResponseDTO decideRiderApproval(Long id, boolean approved);
 }

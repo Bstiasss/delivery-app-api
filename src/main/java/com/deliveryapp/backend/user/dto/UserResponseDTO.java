@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import com.deliveryapp.backend.common.enums.EApprovalStatus;
 
 @Builder
 @AllArgsConstructor
@@ -17,4 +18,5 @@ public class UserResponseDTO {
     private String email;
     private ERole role;
     private boolean emailVerified;
+    private EApprovalStatus approvalStatus;
 }

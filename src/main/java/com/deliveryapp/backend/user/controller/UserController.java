@@ -16,6 +16,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+import com.deliveryapp.backend.common.dto.ApprovalDecisionDTO;
 
 import java.util.List;
 
@@ -152,5 +153,26 @@ public class UserController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/riders/pending")
+    public ResponseEntity<List<UserResponseDTO>> findPendingRiders() {
+
+        return ResponseEntity.ok(
+                userService.findPendingRiders()
+        );
+    }
+
+    @PatchMapping("/riders/{id}/decision")
+    public ResponseEntity<UserResponseDTO> decideRiderApproval(
+            @PathVariable Long id,
+            @Valid @RequestBody ApprovalDecisionDTO decision
+    ) {
+
+        return ResponseEntity.ok(
+                userService.decideRiderApproval(
+                        id,
+                        decision.getApproved()
+                )
+        );
+    }
 
 }

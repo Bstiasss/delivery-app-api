@@ -20,6 +20,7 @@ public class UserMapper {
                 .lastName(user.getLastName())
                 .role(user.getRole())
                 .emailVerified(user.isEmailVerified())
+                .approvalStatus(user.getApprovalStatus())
                 .build();
     }
 

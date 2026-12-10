@@ -22,4 +22,7 @@ public interface IProductService {
 
     PaginationResult<ProductResponseDTO> findAll(PaginationQuery paginationQuery, ProductFilter productFilter);
 
+    String getProductImagePath(Long id);
+    void saveProductImagePath(Long id, String path);
+
 }

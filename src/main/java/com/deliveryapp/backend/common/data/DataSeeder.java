@@ -22,6 +22,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import com.deliveryapp.backend.order.service.OrderHistoryService;
 import org.springframework.transaction.annotation.Transactional;
+import com.deliveryapp.backend.user.model.DeliveryAddress;
+import com.deliveryapp.backend.user.repository.DeliveryAddressRepository;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -37,6 +39,7 @@ public class DataSeeder implements CommandLineRunner {
     private final OrderRepository orderRepository;
     private final ReviewRepository reviewRepository;
     private final OrderHistoryService orderHistoryService;
+    private final DeliveryAddressRepository deliveryAddressRepository;
 
     @Transactional
     @Override
@@ -62,6 +65,28 @@ public class DataSeeder implements CommandLineRunner {
                             .emailVerified(true)
                             .build()
             );
+
+            if (deliveryAddressRepository.countByUserId(lucas.getId()) == 0) {
+
+                deliveryAddressRepository.saveAll(List.of(
+
+                        DeliveryAddress.builder()
+                                .address("Av. Colón 2450, Mar del Plata")
+                                .latitude(BigDecimal.valueOf(-37.9970000))
+                                .longitude(BigDecimal.valueOf(-57.5500000))
+                                .isDefault(true)
+                                .user(lucas)
+                                .build(),
+
+                        DeliveryAddress.builder()
+                                .address("Güemes 2700, Mar del Plata")
+                                .latitude(BigDecimal.valueOf(-38.0135000))
+                                .longitude(BigDecimal.valueOf(-57.5426000))
+                                .isDefault(false)
+                                .user(lucas)
+                                .build()
+                ));
+            }
 
             User galo = userRepository.save(
                     User.builder()

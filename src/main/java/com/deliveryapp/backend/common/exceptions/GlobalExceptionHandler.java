@@ -27,6 +27,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import com.deliveryapp.backend.user.exception.EmailVerificationException;
 import com.deliveryapp.backend.user.exception.EmailNotVerifiedException;
 import com.deliveryapp.backend.user.exception.PasswordResetException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.server.ResponseStatusException;
+import com.deliveryapp.backend.user.exception.UserApprovalException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -73,12 +76,40 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({
-            JwtException.class, AuthenticationException.class, UserNotAuthorizedException.class, EmailNotVerifiedException.class
+            JwtException.class, AuthenticationException.class, UserNotAuthorizedException.class, EmailNotVerifiedException.class, UserApprovalException.class
     })
     public ResponseEntity<ErrorMessage> forbidden(HttpServletRequest request, Exception ex) {
         log.error("{} {} {}", ex.getMessage(), ex.getClass().getSimpleName(), request.getRequestURI());
         return ResponseEntity.status(HttpStatusCode.valueOf(403))
                 .body(new ErrorMessage(ex.getMessage(), ex.getClass().getSimpleName(), request.getRequestURI()));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<String> handleMaxSizeException(MaxUploadSizeExceededException exc) {
+        return ResponseEntity
+                .status(HttpStatus.PAYLOAD_TOO_LARGE)
+                .body("El archivo supera el tamaño máximo permitido.");
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ErrorMessage> handleResponseStatusException(
+            HttpServletRequest request,
+            ResponseStatusException ex
+    ) {
+
+        String message = ex.getReason() != null
+                ? ex.getReason()
+                : "Ocurrió un error en la operación";
+
+        log.error("{} {}", message, request.getRequestURI());
+
+        return ResponseEntity
+                .status(ex.getStatusCode())
+                .body(new ErrorMessage(
+                        message,
+                        ex.getClass().getSimpleName(),
+                        request.getRequestURI()
+                ));
     }
 
 }

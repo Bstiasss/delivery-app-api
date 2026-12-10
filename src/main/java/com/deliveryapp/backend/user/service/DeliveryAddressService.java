@@ -12,6 +12,9 @@ import com.deliveryapp.backend.user.model.User;
 import com.deliveryapp.backend.user.repository.DeliveryAddressRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -37,13 +40,37 @@ public class DeliveryAddressService implements IDeliveryAddressService {
 
 
     @Override
-    public DeliveryAddressResponseDTO save(DeliveryAddressRequestDTO deliveryAddressRequestDTO){
+    @Transactional
+    public DeliveryAddressResponseDTO save(
+            DeliveryAddressRequestDTO deliveryAddressRequestDTO
+    ) {
 
-        DeliveryAddress newDeliveryAddress = deliveryAddressMapper.toEntity(deliveryAddressRequestDTO);
-        newDeliveryAddress.setUser(authFacadeService.getCurrentUser());
+        User user = authFacadeService.getCurrentUser();
 
-        return deliveryAddressMapper.toResponse(deliveryAddressRepository.save(newDeliveryAddress));
+        if (user.getRole() != ERole.ROLE_CONSUMER) {
+            throw new UserNotAuthorizedException(
+                    "Solo los consumidores pueden guardar direcciones"
+            );
+        }
 
+        long cantidadDirecciones =
+                deliveryAddressRepository.countByUserId(user.getId());
+
+        if (cantidadDirecciones >= 5) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Ya alcanzaste el máximo de 5 direcciones de envío"
+            );
+        }
+
+        DeliveryAddress newDeliveryAddress =
+                deliveryAddressMapper.toEntity(deliveryAddressRequestDTO);
+
+        newDeliveryAddress.setUser(user);
+
+        return deliveryAddressMapper.toResponse(
+                deliveryAddressRepository.save(newDeliveryAddress)
+        );
     }
 
     @Override

@@ -16,18 +16,19 @@ spring:
   application:
     name: backend
   datasource:
-    url: jdbc:h2:mem:deliveryappdb
-    driver-class-name: org.h2.Driver
-    username: admin
-    password:
-  h2:
-    console:
-      enabled: true
-      path: /h2-console
+    url: jdbc:mysql://localhost:3309/delivery-app?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: delivery_user
+    password: secret_password
   jpa:
-    database-platform: org.hibernate.dialect.H2Dialect
+    database-platform: org.hibernate.dialect.MySQLDialect
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: update
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
 server:
   port: 8447
 springdoc:
@@ -49,6 +50,8 @@ jwt:
 mercadopago:
   access-token: ${MERCADOPAGO_ACCESS_TOKEN:}
   notification-url: ${MERCADOPAGO_NOTIFICATION_URL:}
+
+
 
 #jwt:
 #  secret: ${JWT_SECRET}

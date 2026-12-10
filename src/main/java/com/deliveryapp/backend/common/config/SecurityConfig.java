@@ -37,7 +37,8 @@ public class SecurityConfig {
                                 "/api/v1/auth/resend-verification",
                                 "/api/v1/auth/forgot-password",
                                 "/api/v1/auth/validate-reset-token",
-                                "/api/v1/auth/reset-password"
+                                "/api/v1/auth/reset-password",
+                                "/assets/**"
                         ).permitAll()
                         .requestMatchers("/v3/api-docs",
                                 "/v3/api-docs/**",
@@ -54,6 +55,15 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/v1/products/**").hasRole("MERCHANT")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/products/**").hasAnyRole("ADMINISTRATOR", "MERCHANT")
 
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/stores/requests/pending"
+                        ).hasRole("ADMINISTRATOR")
+
+                        .requestMatchers(
+                                HttpMethod.PATCH,
+                                "/api/v1/stores/requests/**"
+                        ).hasRole("ADMINISTRATOR")
                         .requestMatchers(HttpMethod.GET, "/api/v1/stores").hasAnyRole("ADMINISTRATOR", "MERCHANT", "RIDER", "CONSUMER")
                         .requestMatchers(HttpMethod.GET, "/api/v1/stores/**").hasAnyRole("ADMINISTRATOR", "MERCHANT", "RIDER", "CONSUMER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/stores").hasRole("MERCHANT")
@@ -73,6 +83,15 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/v1/orders/**").hasAnyRole("ADMINISTRATOR", "MERCHANT", "RIDER", "CONSUMER")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/orders/**").hasAnyRole("ADMINISTRATOR")
 
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/users/riders/pending"
+                        ).hasRole("ADMINISTRATOR")
+
+                        .requestMatchers(
+                                HttpMethod.PATCH,
+                                "/api/v1/users/riders/**"
+                        ).hasRole("ADMINISTRATOR")
                         .requestMatchers(HttpMethod.GET, "/api/v1/users/me").hasAnyRole("MERCHANT", "RIDER", "CONSUMER")
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/users/me").hasAnyRole("MERCHANT", "RIDER", "CONSUMER")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/users/me").hasAnyRole("MERCHANT", "RIDER", "CONSUMER")

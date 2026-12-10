@@ -24,6 +24,10 @@ import com.deliveryapp.backend.order.service.OrderHistoryService;
 import org.springframework.transaction.annotation.Transactional;
 import com.deliveryapp.backend.user.model.DeliveryAddress;
 import com.deliveryapp.backend.user.repository.DeliveryAddressRepository;
+import com.deliveryapp.backend.store.repository.StoreCreationRequestRepository;
+import com.deliveryapp.backend.complaint.repository.ComplaintRepository;
+import com.deliveryapp.backend.user.repository.EmailVerificationTokenRepository;
+import com.deliveryapp.backend.user.repository.PasswordResetTokenRepository;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -40,13 +44,22 @@ public class DataSeeder implements CommandLineRunner {
     private final ReviewRepository reviewRepository;
     private final OrderHistoryService orderHistoryService;
     private final DeliveryAddressRepository deliveryAddressRepository;
+    private final StoreCreationRequestRepository storeCreationRequestRepository;
+    private final ComplaintRepository complaintRepository;
+    private final EmailVerificationTokenRepository emailVerificationTokenRepository;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
 
     @Transactional
     @Override
     public void run(String... args) throws Exception {
 
-        // Borrado en orden: primero tablas hijas, después tablas padres
         reviewRepository.deleteAll();
+        complaintRepository.deleteAll();
+        storeCreationRequestRepository.deleteAll();
+        emailVerificationTokenRepository.deleteAll();
+        passwordResetTokenRepository.deleteAll();
+        deliveryAddressRepository.deleteAll();
+
         orderRepository.deleteAll();
         productRepository.deleteAll();
         storeRepository.deleteAll();

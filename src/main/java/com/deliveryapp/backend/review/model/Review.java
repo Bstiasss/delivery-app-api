@@ -1,5 +1,6 @@
 package com.deliveryapp.backend.review.model;
 
+import com.deliveryapp.backend.order.model.OrderHistory;
 import com.deliveryapp.backend.order.model.OrderHistoryItem;
 import jakarta.persistence.*;
 import lombok.*;
@@ -51,4 +52,12 @@ public class Review {
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(
+            name = "order_history_id",
+            nullable = false,
+            unique = true
+    )
+    private OrderHistory orderHistory;
 }

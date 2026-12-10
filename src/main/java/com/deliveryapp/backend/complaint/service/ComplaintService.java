@@ -75,6 +75,7 @@ public class ComplaintService {
 
         Complaint complaint = Complaint.builder()
                 .consumer(currentUser)
+                .orderHistory(history)
                 .reason(dto.getReason())
                 .description(dto.getDescription().trim())
                 .contactEmail(dto.getContactEmail().trim())

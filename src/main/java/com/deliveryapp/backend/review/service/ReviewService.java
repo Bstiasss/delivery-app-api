@@ -6,8 +6,6 @@ import com.deliveryapp.backend.common.services.AuthFacadeService;
 import com.deliveryapp.backend.order.enums.EOrderStatus;
 import com.deliveryapp.backend.order.exception.InvalidOrderStatusException;
 import com.deliveryapp.backend.order.exception.OrderNotFoundException;
-import com.deliveryapp.backend.order.model.Order;
-import com.deliveryapp.backend.order.repository.OrderRepository;
 import com.deliveryapp.backend.product.exception.InvalidParameterSortByException;
 import com.deliveryapp.backend.review.dto.CreateReviewRequestDTO;
 import com.deliveryapp.backend.review.dto.ReviewResponseDTO;
@@ -36,7 +34,6 @@ import com.deliveryapp.backend.order.service.OrderHistoryService;
 public class ReviewService implements IReviewService {
 
     private final ReviewRepository reviewRepository;
-    private final OrderRepository orderRepository;
     private final AuthFacadeService authFacadeService;
     private final OrderHistoryService orderHistoryService;
 
@@ -53,34 +50,6 @@ public class ReviewService implements IReviewService {
         }
 
         Long orderId = dto.getOrderId();
-
-        Order order = orderRepository.findById(orderId).orElse(null);
-
-        if (order != null) {
-
-            if (order.getConsumer() == null ||
-                    !order.getConsumer().getId().equals(currentUser.getId())) {
-                throw new UserNotAuthorizedException(
-                        "No podés reseñar un pedido que no te pertenece"
-                );
-            }
-
-            if (order.getStatus() != EOrderStatus.COMPLETED) {
-                throw new InvalidOrderStatusException(
-                        "Solo se pueden reseñar pedidos completados"
-                );
-            }
-
-            if (reviewRepository.existsByOrderId(orderId)) {
-                throw new ReviewAlreadyExistsException(orderId);
-            }
-
-            Review saved = reviewRepository.save(
-                    ReviewMapper.toEntity(dto, order)
-            );
-
-            return ReviewMapper.toResponse(saved);
-        }
 
         OrderHistory history = orderHistoryService
                 .findByOriginalOrderId(orderId)

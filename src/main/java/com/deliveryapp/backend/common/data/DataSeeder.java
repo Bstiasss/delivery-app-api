@@ -3,6 +3,7 @@ package com.deliveryapp.backend.common.data;
 import com.deliveryapp.backend.order.enums.EOrderStatus;
 import com.deliveryapp.backend.order.enums.EPaymentType;
 import com.deliveryapp.backend.order.model.Order;
+import com.deliveryapp.backend.order.model.OrderHistory;
 import com.deliveryapp.backend.order.model.OrderHistoryItem;
 import com.deliveryapp.backend.order.model.OrderItem;
 import com.deliveryapp.backend.order.repository.OrderRepository;
@@ -28,6 +29,7 @@ import com.deliveryapp.backend.store.repository.StoreCreationRequestRepository;
 import com.deliveryapp.backend.complaint.repository.ComplaintRepository;
 import com.deliveryapp.backend.user.repository.EmailVerificationTokenRepository;
 import com.deliveryapp.backend.user.repository.PasswordResetTokenRepository;
+import com.deliveryapp.backend.order.repository.OrderHistoryRepository;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -48,22 +50,48 @@ public class DataSeeder implements CommandLineRunner {
     private final ComplaintRepository complaintRepository;
     private final EmailVerificationTokenRepository emailVerificationTokenRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final OrderHistoryRepository orderHistoryRepository;
 
     @Transactional
     @Override
     public void run(String... args) throws Exception {
 
+        // Primero eliminamos los registros que dependen de OrderHistory
         reviewRepository.deleteAll();
-        complaintRepository.deleteAll();
-        storeCreationRequestRepository.deleteAll();
-        emailVerificationTokenRepository.deleteAll();
-        passwordResetTokenRepository.deleteAll();
-        deliveryAddressRepository.deleteAll();
+        reviewRepository.flush();
 
+        complaintRepository.deleteAll();
+        complaintRepository.flush();
+
+// Después eliminamos los historiales anteriores
+        orderHistoryRepository.deleteAll();
+        orderHistoryRepository.flush();
+
+// Eliminamos solicitudes, tokens y direcciones
+        storeCreationRequestRepository.deleteAll();
+        storeCreationRequestRepository.flush();
+
+        emailVerificationTokenRepository.deleteAll();
+        emailVerificationTokenRepository.flush();
+
+        passwordResetTokenRepository.deleteAll();
+        passwordResetTokenRepository.flush();
+
+        deliveryAddressRepository.deleteAll();
+        deliveryAddressRepository.flush();
+
+// Finalmente eliminamos los datos principales
         orderRepository.deleteAll();
+        orderRepository.flush();
+
         productRepository.deleteAll();
+        productRepository.flush();
+
         storeRepository.deleteAll();
+        storeRepository.flush();
+
         userRepository.deleteAll();
+        userRepository.flush();
 
         if (userRepository.count() == 0) {
 
@@ -513,22 +541,6 @@ public class DataSeeder implements CommandLineRunner {
                             .build()
             );
 
-            reviewRepository.save(
-                    Review.builder()
-                            .orderId(orderGalo1.getId())
-                            .storeId(galoHut.getId())
-                            .storeName(galoHut.getName())
-                            .consumerId(lucas.getId())
-                            .consumerName("Lucas Darth Vader")
-                            .rating(5)
-                            .comment("¡Espectacular la Fugazzeta Rellena! Llegó súper caliente y con muchísimo queso. Sin dudas vuelvo a pedir.")
-                            .items(List.of(
-                                    new OrderHistoryItem(pizzaFugazzetaRellena.getId(), pizzaFugazzetaRellena.getName(), pizzaFugazzetaRellena.getPrice(), 1),
-                                    new OrderHistoryItem(pizzaMuzzarella.getId(), pizzaMuzzarella.getName(), pizzaMuzzarella.getPrice(), 1)
-                            ))
-                            .build()
-            );
-
             Order orderGalo2 = orderRepository.save(
                     Order.builder()
                             .consumer(lucas)
@@ -545,21 +557,6 @@ public class DataSeeder implements CommandLineRunner {
                             .total(BigDecimal.valueOf(13500))
                             .status(EOrderStatus.COMPLETED)
                             .paymentType(EPaymentType.EFECTIVO)
-                            .build()
-            );
-
-            reviewRepository.save(
-                    Review.builder()
-                            .orderId(orderGalo2.getId())
-                            .storeId(galoHut.getId())
-                            .storeName(galoHut.getName())
-                            .consumerId(lucas.getId())
-                            .consumerName("Lucas Darth Vader")
-                            .rating(4)
-                            .comment("Muy buena la masa y el sabor de la Calabresa. Tardó unos minutitos más de lo esperado pero valió la pena.")
-                            .items(List.of(
-                                    new OrderHistoryItem(pizzaCalabresa.getId(), pizzaCalabresa.getName(), pizzaCalabresa.getPrice(), 1)
-                            ))
                             .build()
             );
 
@@ -583,22 +580,6 @@ public class DataSeeder implements CommandLineRunner {
                             .build()
             );
 
-            reviewRepository.save(
-                    Review.builder()
-                            .orderId(orderGalo3.getId())
-                            .storeId(galoHut.getId())
-                            .storeName(galoHut.getName())
-                            .consumerId(lucas.getId())
-                            .consumerName("Lucas Darth Vader")
-                            .rating(3)
-                            .comment("La Napolitana estaba rica, pero llegó un poco tibia y con poco ajo. Zafa, aunque esperaba un poco más.")
-                            .items(List.of(
-                                    new OrderHistoryItem(pizzaNapolitana.getId(), pizzaNapolitana.getName(), pizzaNapolitana.getPrice(), 1),
-                                    new OrderHistoryItem(pizzaJamonMorrones.getId(), pizzaJamonMorrones.getName(), pizzaJamonMorrones.getPrice(), 1)
-                            ))
-                            .build()
-            );
-
             Order orderGalo4 = orderRepository.save(
                     Order.builder()
                             .consumer(lucas)
@@ -618,22 +599,6 @@ public class DataSeeder implements CommandLineRunner {
                             .build()
             );
 
-            reviewRepository.save(
-                    Review.builder()
-                            .orderId(orderGalo4.getId())
-                            .storeId(galoHut.getId())
-                            .storeName(galoHut.getName())
-                            .consumerId(lucas.getId())
-                            .consumerName("Lucas Darth Vader")
-                            .rating(2)
-                            .comment("Vino bastante cargada de sal y con la masa un poco blanda en el centro. Una lástima.")
-                            .items(List.of(
-                                    new OrderHistoryItem(pizzaRuculaCrudo.getId(), pizzaRuculaCrudo.getName(), pizzaRuculaCrudo.getPrice(), 1)
-                            ))
-                            .build()
-            );
-
-            // Pedido completado de Galo Hut SIN reseña (para probar el botón "Dejar reseña")
             orderRepository.save(
                     Order.builder()
                             .consumer(lucas)
@@ -673,21 +638,6 @@ public class DataSeeder implements CommandLineRunner {
                             .build()
             );
 
-            reviewRepository.save(
-                    Review.builder()
-                            .orderId(orderSushi1.getId())
-                            .storeId(sushiZen.getId())
-                            .storeName(sushiZen.getName())
-                            .consumerId(lucas.getId())
-                            .consumerName("Lucas Darth Vader")
-                            .rating(5)
-                            .comment("El mejor sushi de Mar del Plata. El Combinado de 30 piezas súper fresco y con excelente presentación.")
-                            .items(List.of(
-                                    new OrderHistoryItem(combinado30.getId(), combinado30.getName(), combinado30.getPrice(), 1)
-                            ))
-                            .build()
-            );
-
             Order orderSushi2 = orderRepository.save(
                     Order.builder()
                             .consumer(lucas)
@@ -705,22 +655,6 @@ public class DataSeeder implements CommandLineRunner {
                             .total(BigDecimal.valueOf(51600))
                             .status(EOrderStatus.COMPLETED)
                             .paymentType(EPaymentType.TRANSFERENCIA)
-                            .build()
-            );
-
-            reviewRepository.save(
-                    Review.builder()
-                            .orderId(orderSushi2.getId())
-                            .storeId(sushiZen.getId())
-                            .storeName(sushiZen.getName())
-                            .consumerId(lucas.getId())
-                            .consumerName("Lucas Darth Vader")
-                            .rating(5)
-                            .comment("Increíbles el Roll Acevichado y los Nigiris, se nota que el salmón es del día. Llegó impecable.")
-                            .items(List.of(
-                                    new OrderHistoryItem(rollAcevichado.getId(), rollAcevichado.getName(), rollAcevichado.getPrice(), 1),
-                                    new OrderHistoryItem(nigiriSalmon.getId(), nigiriSalmon.getName(), nigiriSalmon.getPrice(), 1)
-                            ))
                             .build()
             );
 
@@ -744,22 +678,6 @@ public class DataSeeder implements CommandLineRunner {
                             .build()
             );
 
-            reviewRepository.save(
-                    Review.builder()
-                            .orderId(orderSushi3.getId())
-                            .storeId(sushiZen.getId())
-                            .storeName(sushiZen.getName())
-                            .consumerId(lucas.getId())
-                            .consumerName("Lucas Darth Vader")
-                            .rating(3)
-                            .comment("El Philadelphia estaba bien, pero el Hot Roll perdió bastante lo crocante en el viaje. Bien de sabor pero mejorable.")
-                            .items(List.of(
-                                    new OrderHistoryItem(rollPhiladelphia.getId(), rollPhiladelphia.getName(), rollPhiladelphia.getPrice(), 1),
-                                    new OrderHistoryItem(hotRollSalmon.getId(), hotRollSalmon.getName(), hotRollSalmon.getPrice(), 1)
-                            ))
-                            .build()
-            );
-
             Order orderSushi4 = orderRepository.save(
                     Order.builder()
                             .consumer(lucas)
@@ -777,22 +695,6 @@ public class DataSeeder implements CommandLineRunner {
                             .total(BigDecimal.valueOf(43300))
                             .status(EOrderStatus.COMPLETED)
                             .paymentType(EPaymentType.EFECTIVO)
-                            .build()
-            );
-
-            reviewRepository.save(
-                    Review.builder()
-                            .orderId(orderSushi4.getId())
-                            .storeId(sushiZen.getId())
-                            .storeName(sushiZen.getName())
-                            .consumerId(lucas.getId())
-                            .consumerName("Lucas Darth Vader")
-                            .rating(2)
-                            .comment("Me pareció un poco chico el tamaño de las piezas para lo que sale, y faltó salsa de soja extra.")
-                            .items(List.of(
-                                    new OrderHistoryItem(rollCalifornia.getId(), rollCalifornia.getName(), rollCalifornia.getPrice(), 1),
-                                    new OrderHistoryItem(rollNewYork.getId(), rollNewYork.getName(), rollNewYork.getPrice(), 1)
-                            ))
                             .build()
             );
 
@@ -816,6 +718,59 @@ public class DataSeeder implements CommandLineRunner {
                             .build()
             );
 
+            List<SeedReview> seedReviews = List.of(
+
+                    // Reseñas de Galo Hut
+                    new SeedReview(
+                            orderGalo1.getId(),
+                            5,
+                            "¡Espectacular la Fugazzeta Rellena! Llegó súper caliente y con muchísimo queso. Sin dudas vuelvo a pedir."
+                    ),
+
+                    new SeedReview(
+                            orderGalo2.getId(),
+                            4,
+                            "Muy buena la masa y el sabor de la Calabresa. Tardó unos minutitos más de lo esperado pero valió la pena."
+                    ),
+
+                    new SeedReview(
+                            orderGalo3.getId(),
+                            3,
+                            "La Napolitana estaba rica, pero llegó un poco tibia y con poco ajo. Zafa, aunque esperaba un poco más."
+                    ),
+
+                    new SeedReview(
+                            orderGalo4.getId(),
+                            2,
+                            "Vino bastante cargada de sal y con la masa un poco blanda en el centro. Una lástima."
+                    ),
+
+                    // Reseñas de Sushi Zen
+                    new SeedReview(
+                            orderSushi1.getId(),
+                            5,
+                            "El mejor sushi de Mar del Plata. El Combinado de 30 piezas súper fresco y con excelente presentación."
+                    ),
+
+                    new SeedReview(
+                            orderSushi2.getId(),
+                            5,
+                            "Increíbles el Roll Acevichado y los Nigiris, se nota que el salmón es del día. Llegó impecable."
+                    ),
+
+                    new SeedReview(
+                            orderSushi3.getId(),
+                            3,
+                            "El Philadelphia estaba bien, pero el Hot Roll perdió bastante lo crocante en el viaje. Bien de sabor pero mejorable."
+                    ),
+
+                    new SeedReview(
+                            orderSushi4.getId(),
+                            2,
+                            "Me pareció un poco chico el tamaño de las piezas para lo que sale, y faltó salsa de soja extra."
+                    )
+            );
+
             List<Order> terminalOrders = orderRepository.findAll()
                     .stream()
                     .filter(order ->
@@ -824,13 +779,50 @@ public class DataSeeder implements CommandLineRunner {
                     )
                     .toList();
 
+            // Archivamos los pedidos finalizados y eliminamos los originales
             for (Order order : terminalOrders) {
 
                 orderHistoryService.archiveOrder(order);
 
                 orderRepository.delete(order);
             }
+
+            // Creamos las reseñas asociadas a sus respectivos historiales
+            for (SeedReview seedReview : seedReviews) {
+
+                OrderHistory history = orderHistoryService
+                        .findByOriginalOrderId(seedReview.orderId())
+                        .orElseThrow(() -> new IllegalStateException(
+                                "No se encontró el historial del pedido " + seedReview.orderId()
+                        ));
+
+                String consumerFullName =
+                        history.getConsumerName() + " " +
+                                history.getConsumerLastName();
+
+                Review review = Review.builder()
+                        .orderHistory(history)
+                        .orderId(history.getOriginalOrderId())
+                        .storeId(history.getStoreId())
+                        .storeName(history.getStoreName())
+                        .consumerId(history.getConsumerId())
+                        .consumerName(consumerFullName.trim())
+                        .rating(seedReview.rating())
+                        .comment(seedReview.comment())
+                        .items(history.getItems())
+                        .build();
+
+                reviewRepository.save(review);
+            }
+
             System.out.println("Datos de prueba cargados");
         }
+    }
+
+    private record SeedReview(
+            Long orderId,
+            Integer rating,
+            String comment
+    ) {
     }
 }

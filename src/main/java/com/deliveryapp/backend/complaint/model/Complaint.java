@@ -2,6 +2,7 @@ package com.deliveryapp.backend.complaint.model;
 
 import com.deliveryapp.backend.complaint.enums.EComplaintReason;
 import com.deliveryapp.backend.complaint.enums.EComplaintStatus;
+import com.deliveryapp.backend.order.model.OrderHistory;
 import com.deliveryapp.backend.user.model.User;
 import jakarta.persistence.*;
 import lombok.*;
@@ -52,7 +53,6 @@ public class Complaint {
     @Column(name = "resolved_at")
     private LocalDateTime resolvedAt;
 
-    // Snapshot de la orden tomada desde OrderHistory
     @Column(name = "order_id", nullable = false, unique = true)
     private Long orderId;
 
@@ -87,4 +87,12 @@ public class Complaint {
         private String productName;
         private Integer quantity;
     }
+
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(
+            name = "order_history_id",
+            nullable = false,
+            unique = true
+    )
+    private OrderHistory orderHistory;
 }

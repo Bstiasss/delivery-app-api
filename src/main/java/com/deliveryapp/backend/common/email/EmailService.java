@@ -134,6 +134,7 @@ public class EmailService {
             throw new RuntimeException("No se pudo enviar el correo de respuesta", e);
         }
     }
+
     public void sendApprovalResultEmail(
             String recipient,
             String name,

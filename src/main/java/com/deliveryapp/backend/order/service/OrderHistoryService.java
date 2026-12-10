@@ -25,6 +25,13 @@ public class OrderHistoryService implements IOrderHistoryService {
     @Transactional
     public OrderHistory archiveOrder(Order order) {
 
+        Optional<OrderHistory> existingHistory =
+                orderHistoryRepository.findByOriginalOrderId(order.getId());
+
+        if (existingHistory.isPresent()) {
+            return existingHistory.get();
+        }
+
         Store store = order.getStore();
         User merchant = store.getOwner();
         User consumer = order.getConsumer();

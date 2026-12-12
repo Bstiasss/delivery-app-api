@@ -1,0 +1,12 @@
+spring:
+  config:
+    import: optional:file:.env.sbx[.properties]
+springdoc:
+  swagger-ui:
+    enabled: false
+  api-docs:
+    enabled: false
+logging:
+  level:
+    root: WARN
+

@@ -32,7 +32,8 @@ import lombok.extern.slf4j.Slf4j;
 public class MercadoPagoService {
 
     private static final String CURRENCY = "ARS";
-    private static final String FRONTEND_URL = "http://localhost:4200";
+    @Value("${app.frontend.url:}")
+    private String FRONTEND_URL;
 
     private final String accessToken;
     private final String notificationUrl;

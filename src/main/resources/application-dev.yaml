@@ -1,0 +1,10 @@
+spring:
+  config:
+    import: optional:file:.env.dev[.properties]
+springdoc:
+  swagger-ui:
+    path: /swagger
+logging:
+  level:
+    root: DEBUG
+

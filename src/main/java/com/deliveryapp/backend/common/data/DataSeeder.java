@@ -125,6 +125,14 @@ public class DataSeeder implements CommandLineRunner {
                                 .longitude(BigDecimal.valueOf(-57.5426000))
                                 .isDefault(false)
                                 .user(lucas)
+                                .build(),
+
+                        DeliveryAddress.builder()
+                                .address("Av. Argentina 255, Sierra de los Padres")
+                                .latitude(BigDecimal.valueOf(-37.9446))
+                                .longitude(BigDecimal.valueOf(-57.7808))
+                                .isDefault(false)
+                                .user(lucas)
                                 .build()
                 ));
             }

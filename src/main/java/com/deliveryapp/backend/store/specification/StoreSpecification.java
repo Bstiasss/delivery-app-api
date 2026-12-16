@@ -16,42 +16,63 @@ public class StoreSpecification {
         );
     }
 
-    public static Specification<Store> byDistanceLatitude(BigDecimal latitude, BigDecimal longitude, Integer distance) {
+    public static Specification<Store> byDistanceLatitude(
+            BigDecimal latitude,
+            BigDecimal longitude,
+            Integer distance
+    ) {
 
-        return (root, criteriaQuery, cb)
-                -> {
+        return (root, criteriaQuery, cb) -> {
+
             if (distance == null || latitude == null || longitude == null) {
                 return null;
             }
 
+            // La distancia se recibe en metros.
+            double latitudeDelta = distance / 111320.0;
+
             BigDecimal latitudeA =
-                    latitude.add(BigDecimal.valueOf((double) distance / 111));
+                    latitude.add(BigDecimal.valueOf(latitudeDelta));
 
             BigDecimal latitudeB =
-                    latitude.subtract(BigDecimal.valueOf((double) distance / 111));
+                    latitude.subtract(BigDecimal.valueOf(latitudeDelta));
 
             return cb.between(
-                    root.get("latitude"), latitudeB, latitudeA
+                    root.get("latitude"),
+                    latitudeB,
+                    latitudeA
             );
         };
     }
 
-    public static Specification<Store> byDistanceLongitude(BigDecimal latitude, BigDecimal longitude, Integer distance) {
+    public static Specification<Store> byDistanceLongitude(
+            BigDecimal latitude,
+            BigDecimal longitude,
+            Integer distance
+    ) {
 
-        return (root, criteriaQuery, cb)
-                -> {
+        return (root, criteriaQuery, cb) -> {
+
             if (distance == null || latitude == null || longitude == null) {
                 return null;
             }
 
+            double metersPerLongitudeDegree =
+                    111320.0 * Math.cos(Math.toRadians(latitude.doubleValue()));
+
+            double longitudeDelta =
+                    distance / Math.max(metersPerLongitudeDegree, 1.0);
+
             BigDecimal longitudeA =
-                    longitude.add(BigDecimal.valueOf((double) distance / 111));
+                    longitude.add(BigDecimal.valueOf(longitudeDelta));
 
             BigDecimal longitudeB =
-                    longitude.subtract(BigDecimal.valueOf((double) distance / 111));
+                    longitude.subtract(BigDecimal.valueOf(longitudeDelta));
 
             return cb.between(
-                    root.get("longitude"), longitudeB, longitudeA
+                    root.get("longitude"),
+                    longitudeB,
+                    longitudeA
             );
         };
     }

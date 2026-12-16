@@ -125,6 +125,14 @@ public class DataSeeder implements CommandLineRunner {
                                 .longitude(BigDecimal.valueOf(-57.5426000))
                                 .isDefault(false)
                                 .user(lucas)
+                                .build(),
+
+                        DeliveryAddress.builder()
+                                .address("Av. Argentina 255, Sierra de los Padres")
+                                .latitude(BigDecimal.valueOf(-37.9446))
+                                .longitude(BigDecimal.valueOf(-57.7808))
+                                .isDefault(false)
+                                .user(lucas)
                                 .build()
                 ));
             }
@@ -191,6 +199,16 @@ public class DataSeeder implements CommandLineRunner {
                             .owner(sofia)
                             .latitude(BigDecimal.valueOf(-37.994044345914496))
                             .longitude(BigDecimal.valueOf(-57.55520222953616))
+                            .build()
+            );
+
+            Store galoBurger = storeRepository.save(
+                    Store.builder()
+                            .name("Galo Burger")
+                            .address("Av. Argentina 310 - Sierra de los Padres")
+                            .owner(galo)
+                            .latitude(BigDecimal.valueOf(-37.9450))
+                            .longitude(BigDecimal.valueOf(-57.7790))
                             .build()
             );
 
@@ -517,6 +535,96 @@ public class DataSeeder implements CommandLineRunner {
                             .status(EProductStatus.AVAILABLE)
                             .stock(1)
                             .store(sushiZen)
+                            .build()
+            );
+
+            ////////////// Productos de Galo Burger
+
+            productRepository.save(
+                    Product.builder()
+                            .name("Hamburguesa Clásica")
+                            .price(BigDecimal.valueOf(8500))
+                            .description("Hamburguesa de carne vacuna, queso cheddar, lechuga, tomate y salsa especial.")
+                            .status(EProductStatus.AVAILABLE)
+                            .stock(15)
+                            .store(galoBurger)
+                            .build()
+            );
+
+            productRepository.save(
+                    Product.builder()
+                            .name("Hamburguesa Doble")
+                            .price(BigDecimal.valueOf(11500))
+                            .description("Doble medallón de carne vacuna, doble cheddar y salsa especial.")
+                            .status(EProductStatus.AVAILABLE)
+                            .stock(12)
+                            .store(galoBurger)
+                            .build()
+            );
+
+            productRepository.save(
+                    Product.builder()
+                            .name("Hamburguesa Bacon")
+                            .price(BigDecimal.valueOf(10500))
+                            .description("Hamburguesa de carne vacuna, cheddar, panceta crocante y salsa barbacoa.")
+                            .status(EProductStatus.AVAILABLE)
+                            .stock(10)
+                            .store(galoBurger)
+                            .build()
+            );
+
+            productRepository.save(
+                    Product.builder()
+                            .name("Hamburguesa Completa")
+                            .price(BigDecimal.valueOf(12000))
+                            .description("Hamburguesa de carne vacuna, cheddar, jamón, huevo, lechuga y tomate.")
+                            .status(EProductStatus.AVAILABLE)
+                            .stock(10)
+                            .store(galoBurger)
+                            .build()
+            );
+
+            productRepository.save(
+                    Product.builder()
+                            .name("Hamburguesa BBQ")
+                            .price(BigDecimal.valueOf(11000))
+                            .description("Hamburguesa de carne vacuna, cheddar, cebolla caramelizada y salsa barbacoa.")
+                            .status(EProductStatus.AVAILABLE)
+                            .stock(8)
+                            .store(galoBurger)
+                            .build()
+            );
+
+            productRepository.save(
+                    Product.builder()
+                            .name("Papas Fritas")
+                            .price(BigDecimal.valueOf(4500))
+                            .description("Porción de papas fritas clásicas con sal.")
+                            .status(EProductStatus.AVAILABLE)
+                            .stock(20)
+                            .store(galoBurger)
+                            .build()
+            );
+
+            productRepository.save(
+                    Product.builder()
+                            .name("Papas con Cheddar")
+                            .price(BigDecimal.valueOf(6500))
+                            .description("Porción de papas fritas con cheddar fundido y panceta crocante.")
+                            .status(EProductStatus.AVAILABLE)
+                            .stock(15)
+                            .store(galoBurger)
+                            .build()
+            );
+
+            productRepository.save(
+                    Product.builder()
+                            .name("Combo Doble")
+                            .price(BigDecimal.valueOf(14500))
+                            .description("Hamburguesa doble con cheddar, porción de papas fritas y bebida.")
+                            .status(EProductStatus.AVAILABLE)
+                            .stock(10)
+                            .store(galoBurger)
                             .build()
             );
 

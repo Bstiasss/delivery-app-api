@@ -113,16 +113,16 @@ public class DataSeeder implements CommandLineRunner {
 
                         DeliveryAddress.builder()
                                 .address("Av. Colón 2450, Mar del Plata")
-                                .latitude(BigDecimal.valueOf(-37.9970000))
-                                .longitude(BigDecimal.valueOf(-57.5500000))
+                                .latitude(BigDecimal.valueOf(-38.004430012815995))
+                                .longitude(BigDecimal.valueOf(-57.54866496712585))
                                 .isDefault(true)
                                 .user(lucas)
                                 .build(),
 
                         DeliveryAddress.builder()
                                 .address("Güemes 2700, Mar del Plata")
-                                .latitude(BigDecimal.valueOf(-38.0135000))
-                                .longitude(BigDecimal.valueOf(-57.5426000))
+                                .latitude(BigDecimal.valueOf(-38.013930879554806))
+                                .longitude(BigDecimal.valueOf(-57.54015773185447))
                                 .isDefault(false)
                                 .user(lucas)
                                 .build(),
@@ -187,8 +187,8 @@ public class DataSeeder implements CommandLineRunner {
                             .name("Galo Hut")
                             .address("Moreno 2902 - MDP")
                             .owner(galo)
-                            .latitude(BigDecimal.valueOf(-37.994044345914496))
-                            .longitude(BigDecimal.valueOf(-57.55520222953616))
+                            .latitude(BigDecimal.valueOf(-38.00014542929319))
+                            .longitude(BigDecimal.valueOf(-57.551855545349795))
                             .build()
             );
 
@@ -197,8 +197,8 @@ public class DataSeeder implements CommandLineRunner {
                             .name("Sushi Zen")
                             .address("Las Heras 2625 - MDP")
                             .owner(sofia)
-                            .latitude(BigDecimal.valueOf(-37.994044345914496))
-                            .longitude(BigDecimal.valueOf(-57.55520222953616))
+                            .latitude(BigDecimal.valueOf(-38.011233156136946))
+                            .longitude(BigDecimal.valueOf(-57.544055903019114))
                             .build()
             );
 

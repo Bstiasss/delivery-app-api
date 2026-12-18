@@ -42,7 +42,7 @@ public class ProductFileUploadController {
         Path destination = uploadDir.resolve(newFilename).normalize();
 
         Files.copy(file.getInputStream(), destination, StandardCopyOption.REPLACE_EXISTING);
-        String finalPath = "/assets/" + storeProductDir + "/" + newFilename;
+        String finalPath = "/media/" + storeProductDir + "/" + newFilename;
 
         productService.saveProductImagePath(id, finalPath);
 

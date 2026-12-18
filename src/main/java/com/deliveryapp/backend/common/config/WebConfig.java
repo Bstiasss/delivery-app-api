@@ -17,7 +17,7 @@ public class WebConfig implements WebMvcConfigurer {
         String uploadPath = uploadDir.toFile().getAbsolutePath();
 
         // Todo lo que llegue a /assets/** se busca en esa carpeta física
-        registry.addResourceHandler("/assets/**")
+        registry.addResourceHandler("/media/**")
                 .addResourceLocations("file:" + uploadPath + "/");
     }
 }

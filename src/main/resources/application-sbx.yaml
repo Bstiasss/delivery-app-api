@@ -8,5 +8,5 @@ springdoc:
     enabled: false
 logging:
   level:
-    root: WARN
+    root: INFO
 
